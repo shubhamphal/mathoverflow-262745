@@ -104,13 +104,19 @@ def IsUnipotentGroupLaw {p n : ℕ} [Fact p.Prime]
 
 open scoped Polynomial
 open MvPolynomial (C C_injective IsHomogeneous X X_pow_eq_monomial aeval aeval_C aeval_X
-  aeval_monomial algebraMap_eq coeff coeff_C_mul coeff_add coeff_map coeff_monomial coeff_smul
-  coeff_sum coeff_zero eval eval_C eval_X eval_map eval_sub eval₂ eval₂Hom eval₂_C eval₂_X
+  aeval_monomial algebraMap_eq coeff_C_mul coeff_add coeff_map coeff_monomial coeff_smul
+  coeff_sum eval eval_C eval_X eval_map eval_sub eval₂ eval₂Hom eval₂_C eval₂_X
   eval₂_add eval₂_comp_left eval₂_monomial eval₂_mul eval₂_one eval₂_pow eval₂_rename eval₂_sub
   eval₂_sum eval₂_zero hom_eval₂ homogeneousComponent isHomogeneous_C isHomogeneous_X
   mem_support_iff mem_vanishingIdeal_iff mem_vanishingIdeal_singleton_iff monomial monomial_mul
   monomial_zero notMem_support_iff pderiv pderiv_X rename rename_X rename_rename totalDegree
   totalDegree_C totalDegree_eq_zero_iff_eq_C totalDegree_mul vanishingIdeal zeroLocus)
+
+private abbrev coeff {R σ : Type*} [CommSemiring R] (m : σ →₀ ℕ) (p : MvPolynomial σ R) : R :=
+  p.coeff m
+
+@[simp] private lemma coeff_zero {R σ : Type*} [CommSemiring R] (m : σ →₀ ℕ) :
+    coeff m (0 : MvPolynomial σ R) = 0 := rfl
 open Polynomial (C_mul C_mul_X_pow_eq_monomial C_pow IsRoot X_ne_zero X_sub_C_ne_zero add_comp
   coeff_X_pow coeff_zero_eq_eval_zero degree_C_le degree_eq_natDegree
   degree_sub_eq_left_of_degree_lt dvd_iff_isRoot eq_C_of_natDegree_eq_zero eval_add eval_comp
