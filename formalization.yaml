@@ -1,0 +1,143 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Not Every Finite p-Group Is the F_p-Points of a Unipotent Algebraic Group (MathOverflow 262745 and 69397)"
+  description: >-
+    Unconditional, completely self-contained Lean 4 negative resolution of
+    MathOverflow question 262745 (David E Speyer, February 2017, updated July
+    2025, "Is every p-group the F_p-points of a unipotent group") and
+    MathOverflow question 69397 (Georges, July 2011, "p-groups as rational
+    points of unipotent groups"), with companion AMS LaTeX paper in
+    paper/mathoverflow_262745.tex. Proves that no finite group of order 16 = 2^4
+    and nilpotency class 3 (namely D_16 = DihedralGroup 8, SD_16, and Q_16)
+    occurs as the F_2-points of any 4-dimensional unipotent algebraic group over
+    F_2 (confirming Speyer's conjecture that D_16 is a counterexample across
+    polynomial group laws of arbitrary unbounded degree and arbitrary 2^k
+    exponent), while D_8 = DihedralGroup 4 (and every group of order dividing
+    8 = 2^3) is unipotently realizable over F_2.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.GR", "math.AG"]
+  msc2020: ["20G15", "14L15", "20D15", "20G10"]
+
+sources:
+  - title: "Not Every Finite p-Group Is the F_p-Points of a Unipotent Algebraic Group"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_262745.tex"
+    relationship: "other"
+    note: "Complete, self-contained negative resolution of MathOverflow questions 262745 and 69397 eliminating all three nilpotency-class-3 groups of order 16 (D_16, SD_16, Q_16) via F_2-rational unitriangular embedding, strict central G_a-tower normal form, Lazard 2-cocycle and Eulerian shuffle-functional 3-coboundary impossibility, and a Hilbert Nullstellensatz plane-curve obstruction, together with order-8 sharpness and standalone AMS LaTeX paper (paper/mathoverflow_262745.tex, paper/mathoverflow_262745.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Is every p-group the F_p-points of a unipotent group"
+    contributors:
+      - name: "David E Speyer"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/262745"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/262745"
+    relationship: "background"
+    note: "MathOverflow question 262745 (asked February 21, 2017; edited July 15, 2025; see also Speyer's July 25, 2025 discussion on MathOverflow question 498176), asking whether every finite group of order p^n is isomorphic to G(F_p) for an n-dimensional connected unipotent algebraic group G over F_p and conjecturing that the dihedral group D_16 is not."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "p-groups as rational points of unipotent groups"
+    contributors:
+      - name: "Georges (MathOverflow user 16142)"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/69397"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/69397"
+    relationship: "background"
+    note: "Earlier MathOverflow question 69397 (asked July 3, 2011, unedited), independently asking whether every finite p-group occurs as the F_p-rational points of a smooth connected unipotent algebraic group over F_p."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Sur les groupes de Lie formels a un parametre"
+    authors:
+      - "Michel Lazard"
+    id: "https://doi.org/10.24033/bsmf.1462"
+    type: "article"
+    location: "Bulletin de la Societe Mathematique de France 83 (1955), 251-274"
+    relationship: "background"
+    note: "Classical theory of polynomial 2-cocycles of G_a and split unipotent group laws on affine space."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Algebraic Groups: The Theory of Group Schemes of Finite Type over a Field"
+    authors:
+      - "James S. Milne"
+    id: "https://doi.org/10.1017/9781316711736"
+    type: "book"
+    location: "Cambridge Studies in Advanced Mathematics 170, Cambridge University Press, 2017"
+    relationship: "background"
+    note: "Standard reference for smooth connected split unipotent algebraic groups over perfect fields (Chapter 14)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained, unconditional single-module Lean 4 formalization
+    (Mathoverflow262745.lean, 8,554 lines, 12 selective Mathlib imports) of the
+    negative resolution of MathOverflow questions 262745 and 69397, the
+    non-realizability of every nilpotency-class-3 group of order 16 (and in
+    particular D_16 = DihedralGroup 8) as the F_2-points of a 4-dimensional
+    unipotent polynomial group law over F_2 of arbitrary degree and 2^k
+    exponent, and the sharpness realization of D_8 = DihedralGroup 4 in
+    dimension 3.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system constructing and formalizing the F_2-rational Burnside-Kolchin unitriangular embedding, strict central G_a-tower normal form via Chevalley constructibility and inseparable Frobenius descent, Lazard H^2 classification and Eulerian shuffle-functional H^3 impossibility, and Hilbert Nullstellensatz plane-curve obstruction in Lean 4, with independent referee and comparator verification and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 3 hours end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow questions 262745 and 69397; formalized in a single 8,554-line module over 12 selective non-deprecated Mathlib imports without sorry, decide, native_decide, maxHeartbeats overrides, or non-standard axioms."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents constructed the proof, wrote Mathoverflow262745.lean, and prepared paper/mathoverflow_262745.tex."
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator against a 90-line pure-Mathlib Challenge.lean across all four exported theorems (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, Quot.sound), verbatim statement-fidelity audit against MathOverflow questions 262745 and 69397 (including complete two-way equivalence with smooth connected unipotent algebraic groups over F_p in Proposition 1.6 of paper/mathoverflow_262745.tex), and programmatic declaration-level and line-number alignment check against paper/mathoverflow_262745.tex."
+
+alignment:
+  namespace: "Mathoverflow262745"
+  statements:
+    - source: "Corollary 1.4 (paper/mathoverflow_262745.tex); negative resolution of MathOverflow 262745 and 69397"
+      lean: "Mathoverflow262745.mathoverflow_262745"
+      module: "Mathoverflow262745"
+      status: "proved"
+      note: "Disproves the assertion that every finite group of order p^n (p prime) arises as the F_p-points of an n-dimensional unipotent polynomial group law over F_p."
+    - source: "Corollary 1.3 (paper/mathoverflow_262745.tex); Speyer's conjecture on D_16"
+      lean: "Mathoverflow262745.dihedral16_not_unipotent"
+      module: "Mathoverflow262745"
+      status: "proved"
+      note: "Proves that the dihedral group D_16 (DihedralGroup 8, of order 16 = 2^4) is not the F_2-points of any 4-dimensional unipotent polynomial group law over F_2."
+    - source: "Theorem 1.2 (paper/mathoverflow_262745.tex); non-realizability of all order-16 class-3 groups"
+      lean: "Mathoverflow262745.not_unipotent_of_order16_class3"
+      module: "Mathoverflow262745"
+      status: "proved"
+      note: "Proves that no group of order 16 of nilpotency class 3 (eliminating D_16, SD_16, and Q_16) arises as the F_2-points of any 4-dimensional unipotent polynomial group law over F_2."
+    - source: "Proposition 1.5 (paper/mathoverflow_262745.tex); sharpness at order 8 (D_8)"
+      lean: "Mathoverflow262745.dihedral8_unipotent_realizable"
+      module: "Mathoverflow262745"
+      status: "proved"
+      note: "Proves that DihedralGroup 4 (D_8) has order 2^3 and is realized as the F_2-points of the 3-dimensional Heisenberg unipotent group U_3 over F_2 with universal exponent 4."

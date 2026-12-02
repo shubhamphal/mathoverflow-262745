@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow262745.mathoverflow_262745",
+    "Mathoverflow262745.dihedral16_not_unipotent",
+    "Mathoverflow262745.not_unipotent_of_order16_class3",
+    "Mathoverflow262745.dihedral8_unipotent_realizable"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

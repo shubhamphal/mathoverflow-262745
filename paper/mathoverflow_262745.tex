@@ -1,0 +1,904 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array,booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leandecl}[1]{\textup{\texttt{#1}}}
+
+\allowdisplaybreaks
+\raggedbottom
+
+\title[Finite $p$-Groups and $\mathbb{F}_p$-Points of Unipotent Groups]{Not Every Finite $p$-Group Is the $\mathbb{F}_p$-Points of a Unipotent Algebraic Group}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 20G15, 14L15; Secondary 20D15, 20G10}
+\keywords{Unipotent algebraic groups, finite $p$-groups, rational points over finite fields,
+central $\mathbb{G}_a$-extensions, polynomial group cohomology, dihedral groups, Lean~4}
+
+\begin{document}
+
+\begin{abstract}
+We answer in the negative a question posed independently by Georges (2011) and David E Speyer (2017): does every finite group $\Gamma$ of order $p^n$ occur as the group $G(\mathbb{F}_p)$ of $\mathbb{F}_p$-rational points of a unipotent algebraic group $G$ over $\mathbb{F}_p$ (equivalently, of a smooth connected $n$-dimensional $\mathbb{F}_p$-split unipotent group, whose underlying variety is $\mathbb{A}^n_{\mathbb{F}_p}$)? We prove that no finite group of order $16 = 2^4$ and nilpotency class $3$---namely the dihedral group $D_{16}$, the semidihedral group $SD_{16}$, and the generalized quaternion group $Q_{16}$---can be realized as $G(\mathbb{F}_2)$ for any $4$-dimensional unipotent algebraic group $G$ over $\mathbb{F}_2$, confirming Speyer's conjecture that $D_{16}$ is a counterexample. The obstruction is sharp with respect to the order: every group of order dividing $8 = 2^3$ is realized by a unipotent algebraic group over $\mathbb{F}_2$ (in particular, $D_8 \cong \mathbb{U}_3(\mathbb{F}_2)$).
+
+Our proof applies uniformly to arbitrary polynomial group laws on $\mathbb{A}^4_{\mathbb{F}_2}$ of unbounded degree and bounded $2$-power exponent. First, we establish from first principles the $\mathbb{F}_2$-rational unitriangular embedding and a strict central $\mathbb{G}_a$-tower normal form in arbitrary dimension $n$, using Burnside--Kolchin triangulation, Chevalley's constructibility theorem, and inseparable Frobenius graph descent along central $\mathbb{G}_a$-extensions. Second, for a $4$-step strict central $\mathbb{G}_a$-tower $1 = G_0 \triangleleft G_1 \triangleleft G_2 \triangleleft G_3 \triangleleft G_4 = G$ over $\mathbb{F}_2$ with $G(\mathbb{F}_2)$ of class $3$, we combine Lazard's classification of polynomial $2$-cocycles of $\mathbb{G}_a$ with a new Eulerian shuffle-functional impossibility theorem for bi-additive $3$-coboundaries of $\mathbb{G}_a$ (building on Serre--Schoeller) and an order-$2$ commutator elimination to force $G / G_2 \cong \mathbb{G}_a^2$ over $\overline{\mathbb{F}}_2$. Third, once $G / G_2 \cong \mathbb{G}_a^2$, the commutator pairing $G / G_2 \times G / G_2 \to G_2 / G_1$ is alternating and bi-additive with finite radical, and the universal identity $[g^2, h] = [g, [g, h]]$ in $G$ forces an irreducible plane curve through the origin in the squaring divisor $\{p \in \mathbb{A}^2(\overline{\mathbb{F}}_2) : \psi_2(p, p) = 0\}$ to lie inside that finite radical by Hilbert's Nullstellensatz, a contradiction. Every theorem and intermediate step---including the structure theory, cohomology, and plane-curve obstruction---has been formally verified end-to-end in the Lean 4 theorem prover using only the standard foundational axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+\subsection{The problem and main results}
+
+Let $p$ be a prime and let $\Gamma$ be a finite group of order $p^n$. Every finite abelian $p$-group $\prod_i (\mathbb{Z} / p^{e_i} \mathbb{Z})$ is isomorphic to $G(\mathbb{F}_p)$ for the product $G = \prod_i W_{e_i}$ of truncated $p$-typical Witt vector groups over $\mathbb{F}_p$, and familiar non-abelian $p$-groups arise as the $\mathbb{F}_p$-points of upper-unitriangular matrix groups $\mathbb{U}_m$ and their unipotent subgroups. In July 2011, Georges \cite{Georges2011} asked whether every finite $p$-group is isomorphic to the group $G(\mathbb{F}_p)$ of $\mathbb{F}_p$-rational points of a connected smooth unipotent algebraic group $G$ over $\mathbb{F}_p$. In February 2017, David E Speyer \cite{Speyer2017} independently posed the same question: is every group of order $p^n$ isomorphic to $G(\mathbb{F}_p)$ for a connected $n$-dimensional unipotent algebraic group $G$ over $\mathbb{F}_p$ (whose underlying $\mathbb{F}_p$-variety is $\mathbb{A}^n_{\mathbb{F}_p}$)? In July 2025, Speyer updated \cite{Speyer2017} (and reiterated in \cite[answer 498286]{Speyer2017}) with the conjecture that the dihedral group $D_{16}$ of order $16$ is not of this form, noting that the essential difficulty is the presence of Frobenius twists of arbitrarily high degree $p^r$ in central $\mathbb{G}_a$-extensions over $\mathbb{F}_p$, which produce infinite-dimensional families of non-isomorphic unipotent group laws on $\mathbb{A}^n_{\mathbb{F}_p}$ sharing the same finite group order $p^n$ over $\mathbb{F}_p$.
+
+To state our results in completely explicit algebraic form, write $\mathbb{F}_p = \mathbb{Z} / p\mathbb{Z}$ and let $\overline{\mathbb{F}}_p$ denote an algebraic closure of $\mathbb{F}_p$, with canonical embedding $\iota : \mathbb{F}_p \hookrightarrow \overline{\mathbb{F}}_p$. For $n \ge 0$, an $n$-coordinate polynomial multiplication law and inversion law over $\mathbb{F}_p$ are tuples
+\[
+  m = (m_0, \dots, m_{n-1}) \in \mathbb{F}_p[X_0, \dots, X_{n-1}, Y_0, \dots, Y_{n-1}]^n, \quad i = (i_0, \dots, i_{n-1}) \in \mathbb{F}_p[X_0, \dots, X_{n-1}]^n.
+\]
+For any commutative $\mathbb{F}_p$-algebra $R$ with structure map $c : \mathbb{F}_p \to R$, write $m_R : R^n \times R^n \to R^n$ and $i_R : R^n \to R^n$ for coordinatewise evaluation via $c$, and define the iterated right powers $\pi_R(x, 0) = 0$ and $\pi_R(x, t + 1) = m_R(\pi_R(x, t), x)$ for $x \in R^n$ and $t \ge 0$.
+
+\begin{definition}[{Unipotent polynomial group law; \leandecl{IsUnipotentGroupLaw}}]
+Let $p$ be a prime and $n \ge 0$. A pair $(m, i)$ as above is a \emph{unipotent polynomial group law of dimension $n$ over $\mathbb{F}_p$} if over $K = \overline{\mathbb{F}}_p$:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item $m_K(m_K(x, y), z) = m_K(x, m_K(y, z))$ for all $x, y, z \in K^n$;
+  \item $m_K(0, x) = x$, $m_K(x, 0) = x$, $m_K(i_K(x), x) = 0$, and $m_K(x, i_K(x)) = 0$ for all $x \in K^n$;
+  \item there exists $k \ge 0$ such that $\pi_K(x, p^k) = 0$ for all $x \in K^n$.
+
+\end{enumerate}
+A finite group $\Gamma$ of order $p^n$ is \emph{unipotently realizable over $\mathbb{F}_p$} if there exist a unipotent polynomial group law $(m, i)$ of dimension $n$ over $\mathbb{F}_p$ and a bijection $e : \Gamma \xrightarrow{\sim} \mathbb{F}_p^n$ satisfying $e(xy) = m_{\mathbb{F}_p}(e(x), e(y))$ for all $x, y \in \Gamma$.
+
+\end{definition}
+As we recall in Proposition 1.6 below, a finite group $\Gamma$ of order $p^n$ is unipotently realizable over $\mathbb{F}_p$ in the sense of Definition 1.1 if and only if $\Gamma \cong G(\mathbb{F}_p)$ for a smooth connected unipotent algebraic group $G$ over $\mathbb{F}_p$ (necessarily $\mathbb{F}_p$-split of dimension $n$). Throughout, we write $[x, y] = x y x^{-1} y^{-1}$ for group commutators, and for $r \ge 1$ we denote by $D_{2r} = \langle s, t \mid t^r = s^2 = 1,\, s t s^{-1} = t^{-1} \rangle$ the dihedral group of order $2r$ (represented in Mathlib as $\mathrm{DihedralGroup}\ r$).
+
+Our main theorem rules out every group of order $16$ of nilpotency class $3$.
+
+\begin{theorem}[{Order-$16$ class-$3$ obstruction; \leandecl{not\_\allowbreak{}unipotent\_\allowbreak{}of\_\allowbreak{}order16\_\allowbreak{}class3}}]
+Let $\Gamma$ be a group admitting elements $x, y, z \in \Gamma$ such that $x [y, z] \ne [y, z] x$. Then $\Gamma$ is not unipotently realizable of dimension $4$ over $\mathbb{F}_2$: there do not exist a unipotent polynomial group law $(m, i)$ of dimension $4$ over $\mathbb{F}_2$ and a bijection $e : \Gamma \xrightarrow{\sim} \mathbb{F}_2^4$ with $e(u v) = m_{\mathbb{F}_2}(e(u), e(v))$ for all $u, v \in \Gamma$.
+
+\end{theorem}
+By the classical classification of $2$-groups of maximal class (see Taussky \cite{Taussky1937}), a group of order $16 = 2^4$ has nilpotency class exceeding $2$ if and only if it has class $3$, and up to isomorphism there are precisely three such groups: the dihedral group $D_{16}$, the semidihedral (quasidihedral) group $SD_{16} = \langle s, t \mid t^8 = s^2 = 1,\, s t s^{-1} = t^3 \rangle$, and the generalized quaternion group $Q_{16} = \langle s, t \mid t^8 = 1,\, s^2 = t^4,\, s t s^{-1} = t^{-1} \rangle$. None of these three groups occurs as $G(\mathbb{F}_2)$ for a smooth connected unipotent algebraic group $G$ over $\mathbb{F}_2$.
+
+\begin{corollary}[{Speyer's dihedral conjecture; \leandecl{dihedral16\_\allowbreak{}not\_\allowbreak{}unipotent}}]
+The dihedral group $D_{16}$ of order $16 = 2^4$ is not unipotently realizable over $\mathbb{F}_2$.
+
+\end{corollary}
+\begin{proof}
+In $D_{16} = \langle s, t \mid t^8 = s^2 = 1,\, s t s^{-1} = t^{-1} \rangle$, one has $[s, t] = s t s^{-1} t^{-1} = t^{-2}$ and $s t^{-2} = t^2 s \ne t^{-2} s$ since $2 \not\equiv -2 \pmod{8}$. Apply Theorem 1.2 with $(x, y, z) = (s, s, t)$.
+\end{proof}
+
+\begin{corollary}[{Negative resolution of the question of Georges and Speyer; \leandecl{mathoverflow\_\allowbreak{}262745}}]
+Not every finite group $\Gamma$ of order $p^n$ ($p$ prime, $n \ge 0$) is unipotently realizable over $\mathbb{F}_p$. Equivalently, not every finite $p$-group is isomorphic to $G(\mathbb{F}_p)$ for a smooth connected unipotent algebraic group $G$ over $\mathbb{F}_p$.
+
+\end{corollary}
+\begin{proof}
+Take $p = 2$, $n = 4$, and $\Gamma = D_{16}$ in Corollary 1.3 (and invoke Proposition 1.6 for the scheme-theoretic reformulation).
+\end{proof}
+
+For comparison and sharpness with respect to the order $2^n$, every group of order dividing $8 = 2^3$ \emph{is} unipotently realizable over $\mathbb{F}_2$. We formally verify the dihedral case $D_8$ in Proposition 1.5 and record the remaining four groups of order $8$ in Remark 1.7.
+
+\begin{proposition}[{Sharpness at order $8$; \leandecl{dihedral8\_\allowbreak{}unipotent\_\allowbreak{}realizable}}]
+The dihedral group $D_8$ has order $8 = 2^3$ and is unipotently realizable of dimension $3$ over $\mathbb{F}_2$, via the Heisenberg law
+\[
+  m((x_0, x_1, x_2), (y_0, y_1, y_2)) = (x_0 + y_0,\, x_1 + y_1,\, x_2 + y_2 + x_0 y_1), \qquad i(x_0, x_1, x_2) = (x_0,\, x_1,\, x_2 + x_0 x_1),
+\]
+which satisfies $\pi_K(x, 2^2) = 0$ for all $x \in \overline{\mathbb{F}}_2^3$.
+
+\end{proposition}
+\begin{proof}
+Associativity, two-sided identity $(0, 0, 0)$, and two-sided inversion for $i$ are immediate ring identities in characteristic $2$. For any $x = (x_0, x_1, x_2) \in \overline{\mathbb{F}}_2^3$, we have $\pi_K(x, 2) = (0, 0, x_0 x_1)$ and hence $\pi_K(x, 4) = (0, 0, 0)$, so $(m, i)$ is a unipotent polynomial group law with $k = 2$. In $D_8 = \langle s, t \mid t^4 = s^2 = 1,\, s t s^{-1} = t^{-1} \rangle$, each element maps bijectively to $\mathbb{F}_2^3$ via
+\[
+  t^0 \mapsto (0,0,0),\quad t^1 \mapsto (1,1,0),\quad t^2 \mapsto (0,0,1),\quad t^3 \mapsto (1,1,1),
+\]
+\[
+  s t^0 \mapsto (1,0,0),\quad s t^1 \mapsto (0,1,1),\quad s t^2 \mapsto (1,0,1),\quad s t^3 \mapsto (0,1,0),
+\]
+and direct verification on the four cases $(t^a, t^b)$, $(t^a, s t^b)$, $(s t^a, t^b)$, $(s t^a, s t^b)$ ($a, b \in \mathbb{Z} / 4\mathbb{Z}$) shows $e(uv) = m_{\mathbb{F}_2}(e(u), e(v))$. (Explicitly, writing $a = a_0 + 2 a_1$ with $a_0, a_1 \in \{0, 1\}$, one has $e(t^a) = (a_0, a_0, a_1)$ and $e(s t^a) = (1 - a_0, a_0, a_0 + a_1 \bmod 2)$.)
+\end{proof}
+
+\subsection{Scheme-theoretic equivalence and small-order context}
+
+We briefly verify that Definition 1.1 captures the exact algebraic-group question of Georges \cite{Georges2011} and Speyer \cite{Speyer2017} in both directions.
+
+\begin{proposition}[{Equivalence with smooth connected unipotent groups over $\mathbb{F}_p$}]
+Let $p$ be a prime, $n \ge 0$, and $\Gamma$ a finite group of order $p^n$. The following are equivalent:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item $\Gamma$ is isomorphic to $G(\mathbb{F}_p)$ for a smooth connected unipotent algebraic group $G$ over $\mathbb{F}_p$.
+  \item $\Gamma$ is isomorphic to $G(\mathbb{F}_p)$ for an $n$-dimensional $\mathbb{F}_p$-split unipotent algebraic group $G$ over $\mathbb{F}_p$.
+  \item $\Gamma$ is unipotently realizable of dimension $n$ over $\mathbb{F}_p$ in the sense of Definition 1.1.
+
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+$(1) \Rightarrow (2)$: Because the finite field $\mathbb{F}_p$ is perfect, every smooth connected unipotent algebraic group $G$ over $\mathbb{F}_p$ of dimension $d$ is $\mathbb{F}_p$-split, i.e., admits a subnormal series $1 = G_0 \triangleleft G_1 \triangleleft \dots \triangleleft G_d = G$ over $\mathbb{F}_p$ with successive quotients $G_{r+1} / G_r \cong \mathbb{G}_a$ (Rosenlicht \cite{Rosenlicht1963}; Kambayashi--Miyanishi--Takeuchi \cite{KambayashiMiyanishiTakeuchi1974}; Milne \cite[Corollary 14.64 and Theorem 14.66]{Milne2017}; see also Conrad--Gabber--Prasad \cite[Appendix B.2]{ConradGabberPrasad2015}). In fact the series may be chosen central. For each $r$, the vanishing of $H^1_{\mathrm{Zar}}(\mathrm{Spec}\,\mathbb{F}_p, \mathbb{G}_a)$ (or Lang's theorem) yields an exact sequence $1 \to \mathbb{F}_p \to G_{r+1}(\mathbb{F}_p) \to G_r(\mathbb{F}_p) \to 1$, so $|G(\mathbb{F}_p)| = p^d$. Comparing with $|\Gamma| = p^n$ gives $d = n$.
+
+$(2) \Rightarrow (3)$: By induction on $r$, a $\mathbb{G}_a$-torsor over the affine scheme $\mathbb{A}^r_{\mathbb{F}_p}$ is trivial because $H^1_{\mathrm{Zar}}(\mathbb{A}^r_{\mathbb{F}_p}, \mathbb{G}_a) = 0$ (see Demazure--Gabriel \cite[IV, \S2, 2.1 and \S4, 4.1]{DemazureGabriel1970}; Lazard \cite{Lazard1955}), so each projection $G_{r+1} \to G_r$ admits an $\mathbb{F}_p$-morphism section (which may be shifted to preserve the identity). Hence there is an isomorphism of $\mathbb{F}_p$-schemes $G \cong \mathbb{A}^n_{\mathbb{F}_p}$ sending $e_G$ to $0$. Transporting the multiplication and inversion morphisms along this isomorphism produces $(m, i) \in \mathbb{F}_p[X, Y]^n \times \mathbb{F}_p[X]^n$ satisfying (1)--(2) of Definition 1.1 on all $\mathbb{F}_p$-algebras, and in particular on $\overline{\mathbb{F}}_p$, together with $\Gamma \cong G(\mathbb{F}_p) \cong (\mathbb{F}_p^n, m_{\mathbb{F}_p})$. Moreover, on each quotient $G_{r+1} / G_r \cong \mathbb{G}_a$ the $p$-th power map vanishes, so $x \mapsto x^p$ carries $G_{r+1}(\overline{\mathbb{F}}_p)$ into $G_r(\overline{\mathbb{F}}_p)$ and therefore $\pi_{\overline{\mathbb{F}}_p}(x, p^n) = 0$ for all $x \in \overline{\mathbb{F}}_p^n$.
+
+$(3) \Rightarrow (1)$: Because $\overline{\mathbb{F}}_p$ is infinite, polynomial identities holding on $\overline{\mathbb{F}}_p^n$ hold identically in the coordinate rings $\mathbb{F}_p[X_0, \dots, X_{n-1}]^{\otimes r}$ ($r \in \{1, 2, 3\}$). Thus $(m, i)$ equips $G = \mathbb{A}^n_{\mathbb{F}_p}$ with the structure of a smooth connected $n$-dimensional affine group scheme over $\mathbb{F}_p$ with $G(\mathbb{F}_p) \cong \Gamma$. Embed $G$ faithfully as a closed subgroup of $\mathrm{GL}_{N, \mathbb{F}_p}$ (Milne \cite[Theorem 4.9]{Milne2017}). By (3), every $g \in G(\overline{\mathbb{F}}_p)$ satisfies $(g - I_N)^{p^k} = g^{p^k} - I_N = 0$ in characteristic $p$, so $g$ is unipotent; since $G$ is smooth, $G$ is a unipotent algebraic group over $\mathbb{F}_p$ (Milne \cite[Proposition 1.39 and Theorem 14.66]{Milne2017}).
+\end{proof}
+
+Note that dropping connectedness makes the question trivial: every finite group $\Gamma$ is $\Gamma_{\mathbb{F}_p}(\mathbb{F}_p)$ for the constant finite group scheme $\Gamma_{\mathbb{F}_p}$, which for a finite $p$-group is unipotent of dimension $0$. Likewise, if $G$ is any (possibly non-smooth) connected unipotent group scheme of finite type over the perfect field $\mathbb{F}_p$, then $G_{\mathrm{red}}$ is a smooth connected unipotent subgroup scheme over $\mathbb{F}_p$ with $G_{\mathrm{red}}(\mathbb{F}_p) = G(\mathbb{F}_p)$ (Milne \cite[Proposition 1.39]{Milne2017}), so passing to $G_{\mathrm{red}}$ reduces immediately to Proposition 1.6. (We also note a related but distinct problem in the literature: Chebolu and Lockridge \cite{CheboluLockridge2017} studied which dihedral groups occur as unit groups $R^\times$ of rings; the affine algebraic-group question of Georges and Speyer instead asks for realizations as the full $\mathbb{F}_p$-point group of a smooth connected unipotent group over $\mathbb{F}_p$.)
+
+\begin{remark}[{Small orders and remaining open questions}]
+Every group of order $1$, $2$, $4$, or $8$ is unipotently realizable over $\mathbb{F}_2$. For orders $\le 4$ the groups are abelian ($1$, $\mathbb{G}_a$, $\mathbb{G}_a^2$, $W_2$). For order $8 = 2^3$, the five isomorphism types are realized on $\mathbb{A}^3_{\mathbb{F}_2}$ by:
+\begin{itemize}[leftmargin=2em]
+  \item $C_2^3 = \mathbb{G}_a^3(\mathbb{F}_2)$ (exponent $2$);
+  \item $C_4 \times C_2 = (W_2 \times \mathbb{G}_a)(\mathbb{F}_2)$, with $m(x, y) = (x_0 + y_0,\, x_1 + y_1 + x_0 y_0,\, x_2 + y_2)$ (exponent $4$);
+  \item $C_8 = W_3(\mathbb{F}_2)$, with $m(x, y) = (x_0 + y_0,\, x_1 + y_1 + x_0 y_0,\, x_2 + y_2 + x_1 y_1 + x_0 y_0(x_1 + y_1) + x_0^3 y_0 + x_0^2 y_0^2 + x_0 y_0^3)$ (exponent $8$);
+  \item $D_8 = \mathbb{U}_3(\mathbb{F}_2)$, as in Proposition 1.5 (exponent $4$);
+  \item $Q_8$, via Speyer's twisted Heisenberg law \cite{Speyer2017} $m(x, y) = (x_0 + y_0,\, x_1 + y_1,\, x_2 + y_2 + x_0 y_0 + x_0 y_1 + x_1 y_1)$ with $i(x) = (x_0,\, x_1,\, x_2 + x_0^2 + x_0 x_1 + x_1^2)$, which satisfies $\pi_K(x, 2) = (0, 0, x_0^2 + x_0 x_1 + x_1^2)$ and $\pi_K(x, 4) = 0$ over $\overline{\mathbb{F}}_2$; since the norm form $x_0^2 + x_0 x_1 + x_1^2$ vanishes on $\mathbb{F}_2^2$ only at $(0, 0)$, all six elements of $\mathbb{F}_2^3$ with $(x_0, x_1) \ne (0, 0)$ have order $4$ and $(0, 0, 1)$ is the unique element of order $2$, yielding $Q_8$.
+
+\end{itemize}
+Thus $16 = 2^4$ is the smallest order of a non-realizable $2$-group. Which of the remaining groups of order $16$ (of nilpotency class $2$) are unipotently realizable over $\mathbb{F}_2$, and whether every finite $p$-group for an \emph{odd} prime $p$ is unipotently realizable over $\mathbb{F}_p$ (where Lazard correspondence aids small nilpotency class, while larger classes remain subtle), remain interesting open problems; we make no claim about them here.
+
+\end{remark}
+\subsection{Overview of the proof}
+
+Let $p = 2$, write $\mathbb{F}_2 = \mathbb{Z} / 2\mathbb{Z}$ and $K = \overline{\mathbb{F}}_2$, and notice that every unipotent polynomial group law $(m, i)$ over $\mathbb{F}_2$ defines an infinite pool of group laws of unbounded degree because one may twist cocycles by arbitrary $\mathbb{F}_2$-additive polynomials $F(T) = \sum_i c_i T^{2^i}$ (such as the Artin--Schreier operator $T^2 + T$, which vanishes identically on $\mathbb{F}_2$ while altering the geometric group structure over $K$). The proof of Theorem 1.2 breaks into four self-contained stages.
+
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item \textbf{Additive polynomials and polynomial cohomology of $\mathbb{G}_a$ over $\mathbb{F}_2$ (Section 2).} We prove Ore's characterization of $\mathbb{F}_2$-additive polynomials and Frobenius-stable finite subgroups of $K$ \cite{Ore1933}, Lazard's normal form \cite{Lazard1955} decomposing any normalized polynomial $2$-cocycle $\varphi \in Z^2(\mathbb{G}_a, \mathbb{G}_a)$ over $\mathbb{F}_2$ as $\delta h + \sum_{(a, b) \in S} X^{2^a} Y^{2^b}$ with $a \le b$ and $h(0) = 0$, the Serre--Schoeller shuffle-functional obstruction in $H^3(\mathbb{G}_a, \mathbb{G}_a)$ \cite{Schoeller1970,Serre1959}, a new impossibility theorem (Theorem 2.6) ruling out non-empty Eulerian index sets $S$ when $\gamma(\psi_1(u, v), w) + \sum_{k \in K_\sigma} (\psi_1(u, w)(\psi_1(u, v) + \psi_1(v, w)))^{2^k}$ is a $3$-coboundary for a bi-additive polynomial $\gamma$ with $\gamma(1, 1) = 1$, and finiteness of the left kernel of any alternating bi-additive $\mathbb{F}_2$-polynomial on $K^2 \times K^2$ that is non-zero on $\mathbb{F}_2^2$ (Proposition 2.7).
+
+  \item \textbf{$\mathbb{F}_2$-rational upper-unitriangular embedding (Section 3).} Using the finite-dimensional right-translation comodule generated by the coordinates $X_0, \dots, X_{n-1}$ in $\mathbb{F}_2[X_0, \dots, X_{n-1}]$ together with a self-contained Burnside--Kolchin fixed-vector theorem (proved via Schur's lemma and the trace of nilpotent operators) and Frobenius-invariant descent from $K$ to $\mathbb{F}_2$, we embed any $n$-dimensional unipotent polynomial group law over $\mathbb{F}_2$ faithfully into the upper-unitriangular group $\mathbb{U}_N$ via $\mathbb{F}_2$-polynomial matrix entries from which the original coordinates are recovered $\mathbb{F}_2$-linearly (Theorem 3.3).
+
+  \item \textbf{Strict central $\mathbb{G}_a$-tower normal form (Section 4).} By peeling the matrix entries of $\rho : G \hookrightarrow \mathbb{U}_N$ in anti-lexicographic (superdiagonal) order, each step adjoins a central $\mathbb{G}_a$-extension coordinate $\zeta$ over an already constructed strict central $\mathbb{G}_a$-tower $T$ of length $d$. Either $(\theta, \zeta) : K^n \to K^{d+1}$ is surjective (increasing $d$ by $1$), or its image is a proper closed subgroup of $K^{d+1}$. Using Chevalley's constructibility theorem, cleared univariate B\'ezout identities, and Ore's lemma, we show that in the non-surjective case $\zeta$ satisfies an exact additive equation $F(\zeta(w)) = g(\theta(w))$ ($F \ne 0$ additive over $\mathbb{F}_2$) with full kernel fibers over $0$, and prove an inductive Frobenius fiber-reduction theorem (Proposition 4.4) replacing $(T, \theta)$ by a new strict tower $(T', \theta')$ of the \emph{same} length $d$ from which both $\theta$ and $\zeta$ are recovered by $\mathbb{F}_2$-polynomials. When all matrix entries have been processed, exact coordinate recovery yields $d = n$ and an isomorphism $\Gamma \cong T(\mathbb{F}_2)$ for a strict central $\mathbb{G}_a$-tower $T$ of length $n$ over $\mathbb{F}_2$ (Theorem 4.5).
+
+  \item \textbf{Elimination of $4$-step towers with class-$3$ $\mathbb{F}_2$-points (Section 5).} Let $T$ be a strict central $\mathbb{G}_a$-tower of length $4$ over $\mathbb{F}_2$ with canonical central filtration $1 = G_0 \triangleleft G_1 \triangleleft G_2 \triangleleft G_3 \triangleleft G_4 = G$ and suppose $\Gamma = T(\mathbb{F}_2)$ has class $3$.
+\begin{itemize}[leftmargin=2em]
+  \item \emph{Finite-group normalization.} Applying Lazard's theorem to $\psi_1$ and shearing coordinate $1$, we normalize $\psi_1(u, v) = \sum_{(a, b) \in S} u^{2^a} v^{2^b}$ ($a \le b$). Since $\Gamma$ has class $3$, the quotient $Q(\mathbb{F}_2) = \Gamma / G_2(\mathbb{F}_2)$ cannot be cyclic of order $4$, forcing $|S|$ to be even and $Q(\mathbb{F}_2) \cong C_2^2$. A short commutator calculation in $\Gamma$ using the universal identity $[g^2, h] = [g, [g, h]]$ shows that $G_2(\mathbb{F}_2) \cong C_4$ (specifically $\psi_3((0,0,1), (0,0,1)) = 1$), produces an element $g_0 \in \Gamma$ with $(g_0^2)_2 = 1$, and establishes $B((0, 1), (1, 0)) = 1$ where $B(p, q) = \psi_2(p, q) + \psi_2(q, p)$.
+  \item \emph{Forcing $S = \emptyset$ ($Q = \mathbb{G}_a^2$ over $K$).} Suppose $S \ne \emptyset$. Then the antisymmetrization $\varphi_1(u, v) = \psi_1(u, v) + \psi_1(v, u)$ is a non-zero bi-additive polynomial (since $a < b$ cannot be swapped for $a \le b$, and diagonal terms $a = b$ cannot survive alone when $B((0, 1), (1, 0)) = 1$ because $B((0, t), -)$ vanishes on $[Q, Q]$). More precisely, $\varphi_1 : K \times K \to K$ is surjective, which forces $B((0, t), (0, s)) = 0$ and decomposes $\gamma(t, w) = B((0, t), (w, 0))$ as a bi-additive polynomial with $\gamma(1, 1) = 1$. Now we split according to whether $\varphi_1(1, v)$ is identically zero:
+\begin{itemize}[leftmargin=2em]
+  \item \emph{Branch 1 ($\varphi_1(1, v_0) \ne 0$ for some $v_0 \in K$).} Then $G_2(K)$ is abelian; analyzing the order-$2$ constraint on elements $g_s = (1, s, 0, 0)$ against $(v, 0, 0, 0)$ kills the central commutator pairing along $G_1$ and forces the continuous function $u \mapsto [((u, 0, 0, 0)), (0, 0, 1, 0)]_3$ to equal $1$ on a cofinite subset of $K$, hence at $u = 0$, contradicting $1 \ne 0$.
+  \item \emph{Branch 2 ($\varphi_1(1, v) = 0$ for all $v \in K$).} The vanishing of $\varphi_1(1, v)$ means precisely that the formal multiset boundary $\sum_{(a, b) \in S} (e_a + e_b)$ vanishes in $\mathbb{F}_2^{(\mathbb{N})}$ (each exponent has even total degree in the directed graph $S$). Shearing coordinate $2$ to symmetrize $\psi_2((0, s), (0, t)) = \sum_{k \in K_\sigma} (s t)^{2^k}$ (via Lazard's theorem) and restricting the $2$-cocycle equation of $\psi_2$ to $(u, 0), (v, 0), (w, 0)$ yields an exact additive $3$-coboundary equation $\delta \alpha(u, v, w) = \gamma(\psi_1(u, v), w) + \sum_{k \in K_\sigma} (\psi_1(u, w)(\psi_1(u, v) + \psi_1(v, w)))^{2^k}$, contradicting Theorem 2.6.
+\end{itemize}
+  \item \emph{Irreducible plane-curve obstruction when $S = \emptyset$.} Now $\psi_1 = 0$, so $Q = \mathbb{G}_a^2$, the pairing $B(p, q) = \psi_2(p, q) + \psi_2(q, p)$ is alternating and bi-additive with $B((0, 1), (1, 0)) = 1$, its left kernel $\mathrm{ker}(B) \subset K^2$ is \emph{finite} by Proposition 2.7, and $G_2(K)$ is abelian. Define the squaring polynomial $\Sigma(p) = \psi_2(p, p) \in K[X_0, X_1]$ and the commutator polynomial $C_1(p) = [(p_0, p_1, 0, 0), (0, 0, 1, 0)]_3 + 1 \in K[X_0, X_1]$. We have $\Sigma(0) = 0$, $\Sigma(\pi_2(g_0)) = 1$ (so $\Sigma \ne 0$), and $C_1(0) = 1$. Factoring $\Sigma$ in the UFD $K[X_0, X_1]$ yields an irreducible factor $P \mid \Sigma$ with $P(0) = 0$. For any $p \in V(P) \setminus \mathrm{ker}(B)$, there exists $q \in K^2$ with $B(p, q) = 1$; then $g_p = (p_0, p_1, 0, 0)$ satisfies $g_p^2 \in G_1(K)$ (central) because $\Sigma(p) = 0$, while $h = [g_p, g_q] \in G_2(K)$ has coordinate $h_2 = B(p, q) = 1$, so the identity $0 = [g_p^2, g_q]_3 = [g_p, h]_3 + \psi_3((0, 0, 1), (0, 0, 1)) = [g_p, h]_3 + 1 = C_1(p)$ shows that $C_1$ vanishes on $V(P) \setminus \mathrm{ker}(B)$. If $P \mid C_1$, then $C_1(0) = 0$, impossible; hence $P \nmid C_1$ (by Hilbert's Nullstellensatz on the prime ideal $(P)$, if $V(P) \not\subseteq \mathrm{ker}(B)$ then some coordinate-free linear separator or directly $C_1$ is in $(P)$: for any $p \in V(P) \setminus \mathrm{ker}(B)$, $C_1(p) = 0$, so taking any $q$ and writing $\beta_q(p) = B(p, q)$, the product $C_1 \cdot \beta_q$ vanishes identically on $V(P)$, hence $P \mid C_1 \beta_q$, forcing $P \mid \beta_q$ for all $q$, i.e., $V(P) \subseteq \mathrm{ker}(B)$). Since the zero locus $V(P) \subset K^2$ of an irreducible polynomial over an algebraically closed field $K$ is infinite while $\mathrm{ker}(B)$ is finite, we reach a contradiction.
+
+
+\end{itemize}
+\end{enumerate}
+\section{Additive Polynomials and Polynomial Cohomology of \texorpdfstring{$\mathbb{G}_a$}{G_a} over \texorpdfstring{$\mathbb{F}_2$}{F_2}}
+
+Throughout Sections 2--5, write $\mathbb{F}_2 = \mathbb{Z} / 2\mathbb{Z}$ and let $K = \overline{\mathbb{F}}_2$ be an algebraic closure of $\mathbb{F}_2$, with canonical inclusion $\iota : \mathbb{F}_2 \hookrightarrow K$ (we suppress $\iota$ in notation and identify $\mathbb{F}_2$ with $\{z \in K : z^2 = z\}$). Notice that $K$ has characteristic $2$, is algebraically closed (hence infinite and perfect: every $z \in K$ has a unique square root $z^{1/2}$), and every polynomial $f \in \mathbb{F}_2[X_1, \dots, X_m]$ is uniquely determined by its evaluation map $K^m \to K$.
+
+\subsection{\texorpdfstring{$\mathbb{F}_2$}{F_2}-additive polynomials (Ore's theory)}
+
+To each univariate polynomial $P = \sum_{i \ge 0} c_i T^i \in \mathbb{F}_2[T]$ we associate the linearized ($2$-polynomial)
+\[
+  \mathcal{L}_P(X) = \sum_{i \ge 0} c_i X^{2^i} \in \mathbb{F}_2[X],
+\]
+and write $P\{\alpha\} = \mathcal{L}_P(\alpha) = \sum_{i \ge 0} c_i \alpha^{2^i}$ for $\alpha \in K$. This equips $K$ with an $\mathbb{F}_2[T]$-module structure in which $T$ acts as the Frobenius endomorphism $\alpha \mapsto \alpha^2$: one has $(P + Q)\{\alpha\} = P\{\alpha\} + Q\{\alpha\}$, $(P Q)\{\alpha\} = P\{Q\{\alpha\}\}$ (i.e., $\mathcal{L}_{PQ}(X) = \mathcal{L}_P(\mathcal{L}_Q(X))$), and $P\{\alpha + \beta\} = P\{\alpha\} + P\{\beta\}$. If $P \ne 0$ of degree $r$, then $\mathcal{L}_P$ has degree $2^r > 0$, so its kernel $\{\alpha \in K : P\{\alpha\} = 0\}$ is finite (of size at most $2^r$), and since $K$ is algebraically closed the map $\alpha \mapsto P\{\alpha\}$ is surjective onto $K$. Moreover, $\mathcal{L}_P$ is separable if and only if $P(0) \ne 0$; factoring any $P \ne 0$ as $P(T) = T^v P_0(T)$ with $P_0(0) = 1$, we have $P\{\alpha\} = (P_0\{\alpha\})^{2^v}$ and $|\{\alpha \in K : P\{\alpha\} = 0\}| = 2^{\deg P_0}$.
+
+\begin{lemma}[{Ore \cite{Ore1933}}]
+\textup{(}\leandecl{exists\_\allowbreak{}addPoly\_\allowbreak{}of\_\allowbreak{}addi\allowbreak{}tive\_\allowbreak{}zmod2}, \leandecl{exists\_\allowbreak{}add\allowbreak{}Poly\_\allowbreak{}of\_\allowbreak{}finite\_\allowbreak{}sub\allowbreak{}group}, \leandecl{addPoly\_\allowbreak{}of\_\allowbreak{}cobound\allowbreak{}ary\_\allowbreak{}comp}\textup{.)}
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item If $F \in K[X]$ satisfies $F(a + b) = F(a) + F(b)$ for all $a, b \in K$, then every $m \ge 0$ with $[X^m] F \ne 0$ is a power of $2$. In particular, if $F \in \mathbb{F}_2[X]$ is additive on $K$, then $F = \mathcal{L}_P$ for a unique $P \in \mathbb{F}_2[T]$.
+  \item Every finite subset $E \subset K$ containing $0$ and closed under addition and $\alpha \mapsto \alpha^2$ is the exact kernel $E = \{\alpha \in K : P\{\alpha\} = 0\}$ for a non-zero $P \in \mathbb{F}_2[T]$.
+  \item If $P \in \mathbb{F}_2[T]$ is non-zero and $h \in \mathbb{F}_2[X]$ satisfies $h(0) = 0$ and $\mathcal{L}_P(h(X + Y) + h(X) + h(Y)) = 0$, then $h = \mathcal{L}_Q$ for some $Q \in \mathbb{F}_2[T]$.
+
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) Expanding $F(X + Y) - F(X) - F(Y) = 0$ in $K[X, Y]$ gives $[X^m] F \cdot \binom{m}{j} = 0$ in $K$ for all $0 < j < m$. If $m$ is not a power of $2$ (including $m = 0$, where $F(0) = 0$), write $m = 2^v (2u + 1)$ with $u \ge 1$ (if $m > 0$); by Lucas's theorem, $\binom{m}{2^v} \equiv \binom{2u + 1}{1} \equiv 1 \pmod{2}$, forcing $[X^m] F = 0$. When $F \in \mathbb{F}_2[X]$, setting $P = \sum_{i} ([X^{2^i}] F) T^i$ yields $\mathcal{L}_P = F$.
+
+(2) Form $F(X) = \prod_{e \in E} (X + e) \in K[X]$. We prove by induction on $\dim_{\mathbb{F}_2} E$ that $F$ is additive: if $E = \{0\}$ then $F(X) = X$; otherwise decompose $E = E' \oplus \mathbb{F}_2 e_0$, so by the induction hypothesis on $F'(X) = \prod_{e \in E'} (X + e)$ we have $F(X) = F'(X)(F'(X) + F'(e_0)) = F'(X)^2 + F'(e_0) F'(X)$, which is manifestly additive in characteristic $2$. Since $e \mapsto e^2$ is an injective (hence bijective) self-map of the finite set $E$, applying the coefficientwise Frobenius map to $F$ yields $\prod_{e \in E} (X + e^2) = F(X)$, so every coefficient of $F$ lies in $\mathbb{F}_2$. By (1), $F = \mathcal{L}_P$ with $P \ne 0$, and the root set of $F$ is precisely $E$.
+
+(3) For every $a, b \in K$, the element $\Delta(a, b) = h(a + b) + h(a) + h(b)$ lies in the finite kernel $\mathrm{ker}(P)$. Fixing $a$, the polynomial $b \mapsto \Delta(a, b)$ is either constant or takes infinitely many values over the algebraically closed field $K$; since its image lies in the finite set $\mathrm{ker}(P)$, it is constant and equals $\Delta(a, 0) = h(0) = 0$. Hence $h$ is additive, and (1) gives $h = \mathcal{L}_Q$.
+\end{proof}
+
+We also record the elementary classification of bi-additive $\mathbb{F}_2$-polynomials.
+
+\begin{lemma}[{Bi-additive polynomial decomposition; \leandecl{biadd\_\allowbreak{}poly\_\allowbreak{}decomp}}]
+If $\gamma \in \mathbb{F}_2[X, Y]$ satisfies $\gamma(u_1 + u_2, w) = \gamma(u_1, w) + \gamma(u_2, w)$ and $\gamma(u, w_1 + w_2) = \gamma(u, w_1) + \gamma(u, w_2)$ for all $u, u_i, w, w_i \in K$, then there exist $M \ge 0$ and $A_0, \dots, A_{M-1} \in \mathbb{F}_2[T]$ such that
+\[
+  \gamma(u, w) = \sum_{j = 0}^{M - 1} A_j\{u\}\, w^{2^j} \qquad (u, w \in K).
+\]
+
+\end{lemma}
+\begin{proof}
+Write $\gamma(X, Y) = \sum_{m \ge 0} g_m(X) Y^m$ with $g_m \in \mathbb{F}_2[X]$. For each fixed $u \in K$, the polynomial $Y \mapsto \gamma(u, Y)$ is additive, so by Lemma 2.1(1) we have $g_m(u) = 0$ for all $u \in K$ (hence $g_m = 0$) whenever $m$ is not a power of $2$. For $m = 2^j$, comparing coefficients of $Y^{2^j}$ in $\gamma(u_1 + u_2, Y) = \gamma(u_1, Y) + \gamma(u_2, Y)$ shows that $g_{2^j} \in \mathbb{F}_2[X]$ is additive, so $g_{2^j} = \mathcal{L}_{A_j}$ for a unique $A_j \in \mathbb{F}_2[T]$.
+\end{proof}
+
+\subsection{Lazard's decomposition of \texorpdfstring{$Z^2(\mathbb{G}_a, \mathbb{G}_a)$}{Z^2(G_a, G_a)} over \texorpdfstring{$\mathbb{F}_2$}{F_2}}
+
+A polynomial $\varphi \in \mathbb{F}_2[X, Y]$ is a \emph{normalized additive $2$-cocycle} if $\varphi(X, 0) = \varphi(0, Y) = 0$ and
+\[
+  \varphi(X, Y) + \varphi(X + Y, Z) = \varphi(Y, Z) + \varphi(X, Y + Z) \qquad \text{in } \mathbb{F}_2[X, Y, Z].
+\]
+For any $h \in \mathbb{F}_2[T]$ with $h(0) = 0$, the \emph{additive $2$-coboundary} $(\delta h)(X, Y) = h(X + Y) + h(X) + h(Y)$ is a symmetric normalized additive $2$-cocycle. In characteristic $2$, the degree-$2^k$ coboundary $(\delta T^{2^k})(X, Y)$ vanishes, while for any $a, b \ge 0$ the monomial $X^{2^a} Y^{2^b}$ is a normalized additive $2$-cocycle (since $(X + Y)^{2^a} Z^{2^b} = X^{2^a} Z^{2^b} + Y^{2^a} Z^{2^b}$ and analogously on the right), and for $a > b$ one has the direct symmetrization identity
+\[
+  (\delta T^{2^a + 2^b})(X, Y) = (X^{2^a} + Y^{2^a})(X^{2^b} + Y^{2^b}) + X^{2^a + 2^b} + Y^{2^a + 2^b} = X^{2^a} Y^{2^b} + X^{2^b} Y^{2^a}.
+\]
+
+\begin{proposition}[{Lazard \cite{Lazard1955}}]
+\textup{(}\leandecl{homog\_\allowbreak{}ga\_\allowbreak{}two\_\allowbreak{}cocycle}, \leandecl{ga\_\allowbreak{}two\_\allowbreak{}cocycle\_\allowbreak{}decomp}\textup{.)}
+Every normalized additive $2$-cocycle $\varphi \in \mathbb{F}_2[X, Y]$ decomposes as
+\[
+  \varphi(X, Y) = (\delta h)(X, Y) + \sum_{(a, b) \in S} X^{2^a} Y^{2^b}
+\]
+for some $h \in \mathbb{F}_2[T]$ with $h(0) = 0$ and some finite set $S \subset \{(a, b) \in \mathbb{N}^2 : a \le b\}$. Moreover, if $\varphi$ is symmetric ($\varphi(X, Y) = \varphi(Y, X)$), then every $(a, b) \in S$ satisfies $a = b$, so $\varphi(X, Y) = (\delta h)(X, Y) + \sum_{k \in K_\sigma} (X Y)^{2^k}$ for a finite set $K_\sigma \subset \mathbb{N}$.
+
+\end{proposition}
+\begin{proof}
+Since the $2$-cocycle operator and the normalization conditions preserve homogeneous degree, decomposing $\varphi = \sum_{d \ge 1} \varphi_d$ reduces the claim to a homogeneous normalized $2$-cocycle $\varphi(X, Y) = \sum_{i = 1}^{d - 1} c_i X^i Y^{d - i}$ of degree $d \ge 2$ (a degree-$1$ normalized polynomial vanishes). Comparing coefficients of $X^u Y^v Z^{d - u - v}$ in the $2$-cocycle equation yields
+\begin{equation}
+  c_{u + v} \binom{u + v}{u} = c_u \binom{d - u}{v} \qquad (u, v \ge 1,\, u + v < d) \tag{2.0}
+\end{equation}
+in $\mathbb{F}_2$. Write $d = 2^s m$ with $s \ge 0$ and $m \ge 1$ odd.
+
+\emph{Case 1: $m = 1$, so $d = 2^s$ ($s \ge 1$).} We prove by induction on $s$ that $\varphi(X, Y) = c (X Y)^{2^{s - 1}}$ for some $c \in \mathbb{F}_2$, corresponding to $S \subseteq \{(s - 1, s - 1)\}$. For $s = 1$, $\varphi(X, Y) = c_1 X Y$ has only one term. For $s \ge 2$, taking $u = v = 1$ in (2.0) gives $0 = c_2 \binom{2}{1} = c_1 \binom{2^s - 1}{1} = c_1$, and then taking $u = 1$, $v = i - 1$ for any odd $i \in \{3, \dots, 2^s - 1\}$ gives $c_i = c_1 \binom{2^s - 1}{i - 1} = 0$. Hence $c_i = 0$ for all odd $i$, so $\varphi(X, Y) = \widetilde{\varphi}(X, Y)^2$ for a homogeneous normalized $2$-cocycle $\widetilde{\varphi}$ of degree $2^{s - 1}$, and the induction hypothesis gives $\widetilde{\varphi}(X, Y) = c (X Y)^{2^{s - 2}}$, whence $\varphi(X, Y) = c (X Y)^{2^{s - 1}}$.
+
+\emph{Case 2: $m \ge 3$ is odd, so $d' = d - 2^s > 0$ is divisible by $2^{s + 1}$.} By Lucas's theorem, $\binom{d}{2^s} \equiv 1 \pmod{2}$, so replacing $\varphi$ by $\varphi + c_{2^s} (\delta T^d)$ we may assume $c_{2^s} = 0$. First, if $1 \le i < d$ has lowest set bit $2^t$ with $t < s$, then $2^{t + 1} < d$: applying (2.0) at $u = v = 2^t$ gives $0 = c_{2^{t + 1}} \binom{2^{t + 1}}{2^t} = c_{2^t} \binom{d - 2^t}{2^t} = c_{2^t}$ (since the $2^t$-bit of $d - 2^t$ is $1$), and if $i > 2^t$ then applying (2.0) at $u = 2^t$, $v = i - 2^t$ gives $c_i = c_i \binom{i}{2^t} = c_{2^t} \binom{d - 2^t}{i - 2^t} = 0$. Second, if $i > 2^s$ has its $2^s$-bit equal to $1$, applying (2.0) at $u = 2^s$, $v = i - 2^s$ gives $c_i = c_i \binom{i}{2^s} = c_{2^s} \binom{d - 2^s}{i - 2^s} = 0$. Thus $c_i = 0$ unless $2^{s + 1} \mid i$. Next, for any multiple $i$ of $2^{s + 1}$ with $1 \le i < d'$, we have $i + 2^s < d$ and $c_{i + 2^s} = 0$ (its $2^s$-bit is $1$), while the $2^s$-bit of $d - i = (d' - i) + 2^s$ is $1$, so (2.0) at $u = i$, $v = 2^s$ yields $0 = c_{i + 2^s} \binom{i + 2^s}{i} = c_i \binom{d - i}{2^s} = c_i$. The sole remaining index is $i = d' = d - 2^s$:
+\begin{itemize}[leftmargin=2em]
+  \item if $d' = 2^a$ is a power of $2$ (with $a \ge s + 1$), then $\varphi(X, Y) = c_{2^a} X^{2^a} Y^{2^s} = c_{2^a} (\delta T^{2^a + 2^s})(X, Y) + c_{2^a} X^{2^s} Y^{2^a}$, giving $S \subseteq \{(s, a)\}$ with $s < a$;
+  \item if $d'$ is not a power of $2$, let $2^b$ be its lowest set bit (so $s < b$ and $2^b < d'$); then $c_{2^b} = 0$ and (2.0) at $u = 2^b$, $v = d' - 2^b$ gives $c_{d'} = c_{d'} \binom{d'}{2^b} = c_{2^b} \binom{d - 2^b}{d' - 2^b} = 0$, so $\varphi = 0$.
+
+\end{itemize}
+Summing over all homogeneous components proves the decomposition. Finally, if $\varphi$ is symmetric, then $\rho(X, Y) = \sum_{(a, b) \in S} X^{2^a} Y^{2^b}$ is symmetric (since $\delta h$ is symmetric); for any $(a, b) \in S$ with $a < b$, comparing coefficients of $X^{2^a} Y^{2^b}$ in $\rho(X, Y) = \rho(Y, X)$ yields $1 = 0$ because $(b, a) \notin S$, so $a = b$ for all $(a, b) \in S$.
+\end{proof}
+
+\subsection{The shuffle functional and the Eulerian bi-additive \texorpdfstring{$3$}{3}-coboundary theorem}
+
+For any $\alpha \in \mathbb{F}_2[X, Y]$, write its additive $3$-coboundary as
+\[
+  (\delta \alpha)(X, Y, Z) = \alpha(X, Y) + \alpha(X + Y, Z) + \alpha(Y, Z) + \alpha(X, Y + Z) \in \mathbb{F}_2[X, Y, Z].
+\]
+Following Serre \cite{Serre1959} and Schoeller \cite{Schoeller1970} (compare also the shuffle algebra of the dual of the divided-power Hopf algebra of $\mathbb{G}_a$), define for each triple $(r, s, t) \in \mathbb{N}^3$ the \emph{shuffle linear functional} $\mathrm{Sh}_{r, s, t} : \mathbb{F}_2[X, Y, Z] \to \mathbb{F}_2$ by summing the coefficients of $X^{2^u} Y^{2^v} Z^{2^w}$ over all \emph{distinct} ordered triples $(u, v, w) \in \mathbb{N}^3$ whose underlying multiset equals $\{r, s, t\}$:
+\[
+  \mathrm{Sh}_{r, s, t}(F) = \sum_{\substack{(u, v, w) \in \mathbb{N}^3 \\ \{u, v, w\}_{\mathrm{ms}} = \{r, s, t\}_{\mathrm{ms}}}} [X^{2^u} Y^{2^v} Z^{2^w}] F \in \mathbb{F}_2.
+\]
+(Thus the sum has $6$ terms if $r, s, t$ are pairwise distinct, $3$ terms if two coincide and the third differs, and $1$ term if $r = s = t$.)
+
+\begin{lemma}[{Shuffle-functional vanishing on $3$-coboundaries; \leandecl{ga\_\allowbreak{}three\_\allowbreak{}coboundary\_\allowbreak{}shuffle}}]
+For every $\alpha \in \mathbb{F}_2[X, Y]$ and every $(r, s, t) \in \mathbb{N}^3$, one has $\mathrm{Sh}_{r, s, t}(\delta \alpha) = 0$.
+
+\end{lemma}
+\begin{proof}
+By $\mathbb{F}_2$-linearity we may assume $\alpha(X, Y) = X^m Y^n$. In $\delta \alpha$, the pure two-variable terms $X^m Y^n$ and $Y^m Z^n$ have zero coefficient on every $X^{2^u} Y^{2^v} Z^{2^w}$ (since $2^u, 2^v, 2^w \ge 1$). For $(u, v, w)$ in the multiset orbit of $\{r, s, t\}$:
+\begin{itemize}[leftmargin=2em]
+  \item $[X^{2^u} Y^{2^v} Z^{2^w}] ((X + Y)^m Z^n)$ equals $\binom{2^u + 2^v}{2^u} \bmod 2$ if $m = 2^u + 2^v$ and $n = 2^w$, and $0$ otherwise. Note that if $u = v$, then $\binom{2^{u + 1}}{2^u} \equiv 0 \pmod{2}$; if $u \ne v$, then $\binom{2^u + 2^v}{2^u} \equiv 1 \pmod{2}$, and swapping $(u, v) \leftrightarrow (v, u)$ produces a distinct triple in the same multiset orbit with the identical contribution $1$, so all such terms cancel in pairs over $\mathbb{F}_2$.
+  \item Symmetrically, $[X^{2^u} Y^{2^v} Z^{2^w}] (X^m (Y + Z)^n)$ vanishes when $v = w$ and cancels under the fixed-point-free involution $(v, w) \leftrightarrow (w, v)$ when $v \ne w$.
+
+\end{itemize}
+Hence $\mathrm{Sh}_{r, s, t}(\delta \alpha) = 0$.
+\end{proof}
+
+We also use a standard lemma computing the product of two power-of-$2$ exponents: if $2^a + 2^b = 2^c$ in $\mathbb{N}$, then $a = b$ and $c = a + 1$. This controls all cross-terms arising from squaring-twisted cup products.
+
+\begin{definition}[{Eulerian cocycle support}]
+A finite subset $S \subset \{(a, b) \in \mathbb{N}^2 : a \le b\}$ is \emph{Eulerian} if for every $n \in \mathbb{N}$, the integer $|\{(a, b) \in S : a = n\}| + |\{(a, b) \in S : b = n\}|$ is even---equivalently, $\sum_{(a, b) \in S} (e_a + e_b) = 0$ in the $\mathbb{F}_2$-vector space $\mathbb{F}_2^{(\mathbb{N})}$ (so $|S|$ is automatically even when evaluated modulo $2$, or whenever every pair contributes two generators). Note that for $\psi_1(u, v) = \sum_{(a, b) \in S} u^{2^a} v^{2^b}$, the antisymmetrization $\varphi_1(u, v) = \psi_1(u, v) + \psi_1(v, u)$ satisfies
+\[
+  \varphi_1(1, v) = \sum_{(a, b) \in S} \bigl(v^{2^b} + v^{2^a}\bigr),
+\]
+so $\varphi_1(1, v) = 0$ for all $v \in K$ if and only if $S$ is Eulerian.
+
+\end{definition}
+The next theorem is our key new cohomological obstruction: it kills every non-empty Eulerian set $S$ in the $3$-cocycle equation of a $4$-step strict tower.
+
+\begin{theorem}[{Eulerian bi-additive $3$-coboundary impossibility; \leandecl{cocycle\_\allowbreak{}zero\_\allowbreak{}of\_\allowbreak{}biadd\_\allowbreak{}three\_\allowbreak{}coboundary}}]
+Let $S \subset \{(a, b) \in \mathbb{N}^2 : a \le b\}$ be a finite Eulerian set with $|S|$ even, and write $\psi_1(u, v) = \sum_{(a, b) \in S} u^{2^a} v^{2^b}$. Let $M \ge 0$ and $A_0, \dots, A_{M - 1} \in \mathbb{F}_2[T]$ satisfy $\sum_{j = 0}^{M - 1} A_j(1) = 1$ in $\mathbb{F}_2$, and let $K_\sigma \subset \mathbb{N}$ be a finite set. If there exists $\alpha \in \mathbb{F}_2[X, Y]$ such that for all $u, v, w \in K$,
+\begin{equation}
+  (\delta \alpha)(u, v, w) = \sum_{j = 0}^{M - 1} A_j\{\psi_1(u, v)\}\, w^{2^j} + \sum_{k \in K_\sigma} \Bigl(\psi_1(u, w)\bigl(\psi_1(u, v) + \psi_1(v, w)\bigr)\Bigr)^{2^k}, \tag{2.1}
+\end{equation}
+then $S = \emptyset$.
+
+\end{theorem}
+\begin{proof}
+Assume for contradiction that $S \ne \emptyset$. Because $K$ is infinite, (2.1) holds as an identity $\delta \alpha = R_1 + R_2$ in $\mathbb{F}_2[X, Y, Z]$, where
+\[
+  R_1 = \sum_{j = 0}^{M - 1} \sum_{i \in \mathrm{supp}(A_j)} \sum_{(a, b) \in S} X^{2^{a + i}} Y^{2^{b + i}} Z^{2^j},
+\]
+\[
+  R_2 = \sum_{k \in K_\sigma} \sum_{(a, b) \in S} \sum_{(c, d) \in S} \Bigl(X^{2^{a + k} + 2^{c + k}} Y^{2^{d + k}} Z^{2^{b + k}} + X^{2^{a + k}} Y^{2^{c + k}} Z^{2^{b + k} + 2^{d + k}}\Bigr).
+\]
+By Lemma 2.4, we have
+\begin{equation}
+  \mathrm{Sh}_{r, s, t}(R_1) + \mathrm{Sh}_{r, s, t}(R_2) = \mathrm{Sh}_{r, s, t}(\delta \alpha) = 0 \qquad \text{for all } (r, s, t) \in \mathbb{N}^3. \tag{2.2}
+\end{equation}
+
+\emph{Step 1: Reduction of $\mathrm{Sh}_\mu(R_2)$ to repeated-entry multisets.} For any $3$-element multiset $\mu = \{r, s, t\}_{\mathrm{ms}} \subset \mathbb{N}$, write $\mathrm{Sh}_\mu = \mathrm{Sh}_{r, s, t}$. In $R_2$, since a sum $2^m + 2^n$ is a power of $2$ if and only if $m = n$ (in which case $2^m + 2^m = 2^{m + 1}$), a summand $X^{2^{a + k} + 2^{c + k}} Y^{2^{d + k}} Z^{2^{b + k}}$ contributes to $\mathrm{Sh}_\mu$ only when $a = c$, giving the exponent triple $(a + k + 1, d + k, b + k)$. Whenever $b \ne d$, exchanging $((a, b), (a, d))$ with $((a, d), (a, b))$ produces the distinct pair contributing $(a + k + 1, b + k, d + k)$ in the same multiset orbit $\mu$, so all off-diagonal pairs cancel in $\mathbb{F}_2$. Symmetrically, $X^{2^{a + k}} Y^{2^{c + k}} Z^{2^{b + k} + 2^{d + k}}$ contributes only when $b = d$, and off-diagonal pairs $a \ne c$ cancel in $\mathbb{F}_2$. Hence
+\begin{equation}
+  \mathrm{Sh}_\mu(R_2) = \sum_{k \in K_\sigma} \sum_{(a, b) \in S} \Bigl(\mathbf{1}_{\{a + k + 1,\, b + k,\, b + k\}_{\mathrm{ms}} = \mu} + \mathbf{1}_{\{a + k,\, a + k,\, b + k + 1\}_{\mathrm{ms}} = \mu}\Bigr) \in \mathbb{F}_2. \tag{2.3}
+\end{equation}
+In particular, every surviving term of $\mathrm{Sh}_\mu(R_2)$ has a repeated entry in $\mu$, and whenever $a = b$ the two indicators inside the sum coincide (both equal $\mathbf{1}_{\{a + k,\, a + k,\, a + k + 1\}_{\mathrm{ms}} = \mu}$) and cancel modulo $2$. Meanwhile, letting $\mathcal{C} = \{(i, j) : 0 \le j < M,\, [T^i] A_j = 1\}$ (so $|\mathcal{C}| \equiv \sum_{j < M} A_j(1) = 1 \pmod{2}$), we have
+\begin{equation}
+  \mathrm{Sh}_\mu(R_1) = \sum_{(i, j) \in \mathcal{C}} \sum_{(a, b) \in S} \mathbf{1}_{\{a + i,\, b + i,\, j\}_{\mathrm{ms}} = \mu} \in \mathbb{F}_2. \tag{2.4}
+\end{equation}
+
+\emph{Step 2: Eliminating off-diagonal pairs in $S$.} For each pair of integers $0 \le p < q$, define a symmetric weight on $3$-element multisets $\mu = \{x_1, x_2, x_3\}_{\mathrm{ms}} \subset \mathbb{N}$ by
+\[
+  w_{p, q}(\{x_1, x_2, x_3\}_{\mathrm{ms}}) = \sum_{1 \le \alpha < \beta \le 3} \mathbf{1}_{\{x_\alpha, x_\beta\} = \{p, q\}} \in \mathbb{F}_2.
+\]
+On any multiset with a repeated entry $\mu = \{u, u, v\}_{\mathrm{ms}}$, we have $w_{p, q}(\mu) = \mathbf{1}_{\{u\} = \{p, q\}} + 2\,\mathbf{1}_{\{u, v\} = \{p, q\}} = 0$ in $\mathbb{F}_2$ (since $p < q$). Therefore, summing (2.2) against $w_{p, q}(\mu)$ over all $3$-element multisets $\mu$ kills $R_2$ identically by (2.3) and leaves, by (2.4),
+\[
+  0 = \sum_\mu w_{p, q}(\mu)\, \mathrm{Sh}_\mu(R_1) = \sum_{(i, j) \in \mathcal{C}} \sum_{(a, b) \in S} \Bigl(\mathbf{1}_{\{a + i, b + i\} = \{p, q\}} + \mathbf{1}_{\{a + i, j\} = \{p, q\}} + \mathbf{1}_{\{b + i, j\} = \{p, q\}}\Bigr).
+\]
+For each fixed $(i, j) \in \mathcal{C}$, the sum of the last two indicators over $(a, b) \in S$ vanishes if $j \notin \{p, q\}$, equals $\sum_{(a, b) \in S} (\mathbf{1}_{a = q - i} + \mathbf{1}_{b = q - i})$ if $j = p$, and equals $\sum_{(a, b) \in S} (\mathbf{1}_{a = p - i} + \mathbf{1}_{b = p - i})$ if $j = q$; in every case it vanishes in $\mathbb{F}_2$ because $S$ is Eulerian. Since $a \le b$ and $p < q$, the first indicator equals $\mathbf{1}_{(a + i, b + i) = (p, q)}$. Setting $\eta_i = |\{j < M : (i, j) \in \mathcal{C}\}| \bmod 2$, we obtain
+\[
+  \sum_{i = 0}^{p} \eta_i\, \mathbf{1}_{(p - i,\, q - i) \in S} = 0 \in \mathbb{F}_2 \qquad \text{for all } 0 \le p < q.
+\]
+Because $\sum_{i \ge 0} \eta_i = |\mathcal{C}| \bmod 2 = 1$, there is a least $i_0 \ge 0$ with $\eta_{i_0} = 1$. If $S_{\mathrm{off}} = \{(a, b) \in S : a < b\}$ were non-empty, choosing $(a_0, b_0) \in S_{\mathrm{off}}$ with $a_0$ minimal and setting $(p, q) = (a_0 + i_0, b_0 + i_0)$ would restrict every non-zero summand to satisfy $i \ge i_0$ and $p - i = a_0 + i_0 - i \ge a_0$ (as $p - i < q - i$), forcing $i = i_0$ and yielding $\eta_{i_0} = 1 = 0$, a contradiction. Thus $S_{\mathrm{off}} = \emptyset$.
+
+\emph{Step 3: Eliminating diagonal pairs in $S$.} By Step 2, $S = \{(a, a) : a \in D\}$ for a non-empty finite subset $D \subset \mathbb{N}$. As noted in Step 1, when every pair in $S$ satisfies $a = b$, the two indicators in (2.3) cancel termwise, so $\mathrm{Sh}_\mu(R_2) = 0$ and hence $\mathrm{Sh}_\mu(R_1) = 0$ for every multiset $\mu$. For each integer $e \in \mathbb{Z}$, sum $\mathrm{Sh}_{\{t, t, t + e\}_{\mathrm{ms}}}(R_1) = 0$ over all $t \in \mathbb{N}$ with $t + e \ge 0$. By (2.4), a pair $((i, j), a) \in \mathcal{C} \times D$ satisfies $\{a + i, a + i, j\}_{\mathrm{ms}} = \{t, t, t + e\}_{\mathrm{ms}}$ if and only if $t = a + i$ and $j - i = a + e$ (which automatically satisfy $t \ge 0$ and $t + e = j \ge 0$). Defining $\varepsilon_d = |\{(i, j) \in \mathcal{C} : j - i = d\}| \bmod 2$ for $d \in \mathbb{Z}$, we get $\sum_{a \in D} \varepsilon_{a + e} = 0$ for all $e \in \mathbb{Z}$. Since $\sum_{d \in \mathbb{Z}} \varepsilon_d = |\mathcal{C}| \bmod 2 = 1$, letting $d_{\max} = \max \{d \in \mathbb{Z} : \varepsilon_d = 1\}$ and $a_{\min} = \min D$ and setting $e = d_{\max} - a_{\min}$ gives $0 = \sum_{a \in D} \varepsilon_{d_{\max} + (a - a_{\min})} = \varepsilon_{d_{\max}} = 1$, a contradiction. Therefore $S = \emptyset$.
+\end{proof}
+
+\subsection{Finiteness of the kernel of an alternating bi-additive form on \texorpdfstring{$K^2$}{K^2}}
+
+\begin{proposition}[{Finiteness of the alternating bi-additive radical; \leandecl{biadd\_\allowbreak{}alt\_\allowbreak{}ker\_\allowbreak{}finite\_\allowbreak{}of\_\allowbreak{}f2\_\allowbreak{}nonzero}}]
+Let $\beta \in \mathbb{F}_2[X_0, X_1, Y_0, Y_1]$ define a pairing $B : K^2 \times K^2 \to K$ that is bi-additive ($B(p_1 + p_2, q) = B(p_1, q) + B(p_2, q)$ and $B(p, q_1 + q_2) = B(p, q_1) + B(p, q_2)$), alternating ($B(p, p) = 0$ for all $p \in K^2$), and non-trivial on $\mathbb{F}_2^2$ (there exist $p_0, q_0 \in \mathbb{F}_2^2$ with $B(p_0, q_0) \ne 0$). Then the left radical
+\[
+  \mathrm{ker}(B) = \{p \in K^2 : B(p, q) = 0 \text{ for all } q \in K^2\}
+\]
+is finite.
+
+\end{proposition}
+\begin{proof}
+First note that $B$ is symmetric since $0 = B(p + q, p + q) = B(p, q) + B(q, p)$ in characteristic $2$, and on the standard basis $e_0 = (1, 0)$, $e_1 = (0, 1)$ we have $B(u e_i, u e_i) = 0$ for all $u \in K$. Writing $B((u_0, u_1), (v_0, v_1)) = \beta_{00}(u_0, v_0) + \beta_{01}(u_0, v_1) + \beta_{10}(u_1, v_0) + \beta_{11}(u_1, v_1)$, each $\beta_{rs} \in \mathbb{F}_2[X, Y]$ is bi-additive, with $\beta_{00}(1, 1) = \beta_{11}(1, 1) = 0$ and $\beta_{10}(u, v) = \beta_{01}(v, u)$ (from symmetry). Since $B(p_0, q_0) \ne 0$ for some $p_0, q_0 \in \mathbb{F}_2^2$, expanding $p_0$ and $q_0$ in $\{e_0, e_1\}$ forces $\beta_{01}(1, 1) = 1$.
+
+By Lemma 2.2, we may write each $\beta_{rs}$ in the form
+\[
+  \beta_{00}(u, v) = \sum_{j = 0}^{M - 1} P_j\{u\}\, v^{2^j}, \qquad \beta_{01}(u, v) = \sum_{j = 0}^{M - 1} Q_j\{u\}\, v^{2^j},
+\]
+\[
+  \beta_{10}(u, v) = \sum_{j = 0}^{M - 1} R_j\{u\}\, v^{2^j}, \qquad \beta_{11}(u, v) = \sum_{j = 0}^{M - 1} S_j\{u\}\, v^{2^j},
+\]
+with $P_j, Q_j, R_j, S_j \in \mathbb{F}_2[T]$. If $(u_0, u_1) \in \mathrm{ker}(B)$, then for every $v \in K$ both of $\sum_{j < M} (P_j\{u_0\} + R_j\{u_1\}) v^{2^j} = 0$ and $\sum_{j < M} (Q_j\{u_0\} + S_j\{u_1\}) v^{2^j} = 0$. Since distinct powers $v^{2^j}$ are $K$-linearly independent polynomials in $v$, a point $(u_0, u_1) \in K^2$ belongs to $\mathrm{ker}(B)$ if and only if
+\begin{equation}
+  P_j\{u_0\} + R_j\{u_1\} = 0 \quad \text{and} \quad Q_j\{u_0\} + S_j\{u_1\} = 0 \qquad \text{for all } 0 \le j < M. \tag{2.5}
+\end{equation}
+Moreover, evaluate the coefficients at $T = 1$ (remembering that $(F G)(1) = F(1) G(1)$ in $\mathbb{F}_2$):
+\[
+  \sum_{j < M} P_j(1) = \beta_{00}(1, 1) = 0, \qquad \sum_{j < M} Q_j(1) = \beta_{01}(1, 1) = 1,
+\]
+\[
+  \sum_{j < M} R_j(1) = \beta_{10}(1, 1) = 1, \qquad \sum_{j < M} S_j(1) = \beta_{11}(1, 1) = 0.
+\]
+Pick an index $j_0 < M$ with $R_{j_0}(1) = 1$ and an index $j_1 < M$ with $Q_{j_1}(1) = 1$. Better yet, introduce the total $\mathbb{F}_2[T]$-operators using the dual (adjoint) of Frobenius: notice that $\beta_{00}(u, u) = 0$ gives $\sum_{i, j} ([T^i] P_j) u^{2^i + 2^j} = 0$, so $[T^j] P_j = 0$ and $[T^i] P_j = [T^j] P_i$; similarly $[T^j] S_j = 0$ and $[T^i] S_j = [T^j] S_i$, while $\beta_{10}(u, v) = \beta_{01}(v, u)$ gives $[T^i] R_j = [T^j] Q_i$. Convert (2.5) to pure polynomial operators in $\mathbb{F}_2[T]$ by raising the $j$-th equation to the $2^{M - j}$-th power (i.e., applying $T^{M - j}$) and summing over $j < M$: set
+\[
+  P = \sum_{j < M} T^{M - j} P_j, \qquad R = \sum_{j < M} T^{M - j} R_j, \qquad Q = \sum_{j < M} T^{M - j} Q_j, \qquad S = \sum_{j < M} T^{M - j} S_j \in \mathbb{F}_2[T].
+\]
+For every $(u_0, u_1) \in \mathrm{ker}(B)$, applying $T^{M - j}$ to (2.5) and summing over $j$ gives the $2 \times 2$ linear system over the commutative domain $\mathbb{F}_2[T]$:
+\[
+  P\{u_0\} + R\{u_1\} = 0, \qquad Q\{u_0\} + S\{u_1\} = 0.
+\]
+Eliminating $u_1$ (by applying $S$ to the first equation, $R$ to the second, and adding, using commutativity of $\mathbb{F}_2[T]$) and symmetrically eliminating $u_0$ yields
+\[
+  D\{u_0\} = 0 \quad \text{and} \quad D\{u_1\} = 0, \qquad \text{where } D = P S + Q R \in \mathbb{F}_2[T].
+\]
+Evaluate $D$ at $T = 1$ in $\mathbb{F}_2$: since $P(1) = \sum_{j < M} P_j(1) = 0$, $S(1) = \sum_{j < M} S_j(1) = 0$, $Q(1) = \sum_{j < M} Q_j(1) = 1$, and $R(1) = \sum_{j < M} R_j(1) = 1$, we obtain
+\[
+  D(1) = 0 \cdot 0 + 1 \cdot 1 = 1 \ne 0.
+\]
+In particular, $D \ne 0$, so its kernel $E = \{z \in K : D\{z\} = 0\} \subset K$ is finite, and $\mathrm{ker}(B) \subseteq E \times E$ is finite.
+\end{proof}
+
+
+\section{Right-Translation Comodule and Upper-Unitriangular Embedding over \texorpdfstring{$\mathbb{F}_2$}{F_2}}
+
+Let $(m, i)$ be a unipotent polynomial group law of dimension $n$ over $\mathbb{F}_2$ (Definition 1.1), so $\pi_K(x, 2^k) = 0$ for all $x \in K^n$ for some $k \ge 0$. In this section we construct a faithful $\mathbb{F}_2$-rational upper-unitriangular polynomial matrix representation of $(K^n, m_K)$ with exact $\mathbb{F}_2$-linear recovery of the coordinates.
+
+\begin{lemma}[{Burnside--Kolchin fixed-vector theorem; \leandecl{kolchin\_\allowbreak{}fixed\_\allowbreak{}vec}}]
+Let $W$ be a finite-dimensional $K$-vector space with $\dim_K W > 0$, and let $\mathcal{S} \subseteq \mathrm{End}_K(W)$ be a multiplicative submonoid ($1 \in \mathcal{S}$ and $a, b \in \mathcal{S} \Rightarrow a b \in \mathcal{S}$) such that $a - 1$ is nilpotent for every $a \in \mathcal{S}$. Then there exists $w \in W \setminus \{0\}$ such that $a(w) = w$ for all $a \in \mathcal{S}$.
+
+\end{lemma}
+\begin{proof}
+By strong induction on $\dim_K W$. Choose a non-zero $\mathcal{S}$-invariant $K$-subspace $U \subseteq W$ of minimum positive dimension. If $\dim_K U < \dim_K W$, the induction hypothesis applied to $U$ gives the desired non-zero fixed vector. Suppose therefore that $U = W$, so $W$ has no proper non-zero $\mathcal{S}$-invariant subspace. Thus $W$ is a simple module over the $K$-subalgebra $A = K[\mathcal{S}] \subseteq \mathrm{End}_K(W)$ (which equals the $K$-linear span of $\mathcal{S}$ since $\mathcal{S}$ is a submonoid). By Schur's lemma and the algebraic closure of $K$, every $\varphi \in \mathrm{End}_A(W)$ has an eigenvalue $c \in K$, and $\varphi - c \cdot \mathrm{id}_W \in \mathrm{End}_A(W)$ is non-invertible, hence zero; thus $\mathrm{End}_A(W) = K \cdot \mathrm{id}_W$.
+
+Next we observe that $\mathrm{tr}(a - 1) = 0$ for every $a \in \mathcal{S}$: if $u = a - 1$ is nilpotent, then all eigenvalues of $u$ are $0$, so upper-triangularizing $u$ over the algebraically closed field $K$ gives $\mathrm{tr}(u) = 0$. Consequently, for all $a, b \in \mathcal{S}$, we have $a b \in \mathcal{S}$ and
+\[
+  \mathrm{tr}((a - 1) b) = \mathrm{tr}(a b - b) = \mathrm{tr}(a b - 1) - \mathrm{tr}(b - 1) = 0.
+\]
+By $K$-linearity in $b$, $\mathrm{tr}((a - 1) x) = 0$ for every $x \in A$. Since $W$ is simple over $A$ and $\mathrm{End}_A(W) = K \cdot \mathrm{id}_W$, the Jacobson--Burnside density theorem gives $A = \mathrm{End}_K(W)$ (by induction on $r$, for any $K$-linearly independent $v_1, \dots, v_r \in W$, the map $A \to W^r$, $x \mapsto (x(v_1), \dots, x(v_r))$, is surjective). If some $a \in \mathcal{S}$ satisfied $u = a - 1 \ne 0$, choosing $w_0 \in W$ with $u(w_0) \ne 0$, extending $u(w_0)$ to a $K$-basis of $W$, and selecting $x \in A = \mathrm{End}_K(W)$ mapping $u(w_0) \mapsto w_0$ and all other basis vectors to $0$ would give $\mathrm{tr}((a - 1) x) = \mathrm{tr}(u x) = 1 \ne 0$, a contradiction. Thus $a = 1$ for all $a \in \mathcal{S}$, and any non-zero $w \in W$ is fixed by $\mathcal{S}$.
+\end{proof}
+
+\begin{lemma}[{Frobenius descent and $\mathbb{F}_2$-rational triangulation}]
+\textup{(}\leandecl{f2\_\allowbreak{}common\_\allowbreak{}fixed\_\allowbreak{}vec}, \leandecl{unitri\allowbreak{}angular\_\allowbreak{}conjugation}\textup{.)}
+Let $N \ge 1$ and let $\mathcal{G} \subseteq M_N(K)$ be a multiplicative submonoid such that $(M - I_N)^{2^k} = 0$ for all $M \in \mathcal{G}$ and every $M \in \mathcal{G}$ equals $M_0^{(2)}$ for some $M_0 \in \mathcal{G}$ (where $(M_0^{(2)})_{rs} = (M_0)_{rs}^2$). Then there exists $P \in \mathrm{GL}_N(\mathbb{F}_2)$ such that $P^{-1} M P$ is upper-unitriangular for every $M \in \mathcal{G}$.
+
+\end{lemma}
+\begin{proof}
+By Lemma 3.1, the common fixed subspace $V = \{w \in K^N : M w = w \text{ for all } M \in \mathcal{G}\}$ is non-zero. Pick $w \in V \setminus \{0\}$ of minimum support size $|\mathrm{supp}(w)|$, rescaled so that $w_{i_0} = 1$ for some $i_0 \in \mathrm{supp}(w)$. For any $M = M_0^{(2)} \in \mathcal{G}$, applying entrywise Frobenius to $M_0 w = w$ gives $M w^{(2)} = w^{(2)}$, so $w^{(2)} \in V$. Then $w^{(2)} - w \in V$ has $(w^{(2)} - w)_{i_0} = 0$ and $\mathrm{supp}(w^{(2)} - w) \subsetneq \mathrm{supp}(w)$, forcing $w^{(2)} = w$ by minimality; hence $w \in \mathbb{F}_2^N \setminus \{0\}$.
+
+We now construct $P \in \mathrm{GL}_N(\mathbb{F}_2)$ by induction on $N$. For $N = 1$, $P = I_1$ suffices since $(M_{00} - 1)^{2^k} = 0$ implies $M_{00} = 1$. For $N \ge 2$, extend a common fixed vector $v \in \mathbb{F}_2^N \setminus \{0\}$ to an $\mathbb{F}_2$-basis of $\mathbb{F}_2^N$, forming $P_0 \in \mathrm{GL}_N(\mathbb{F}_2)$ with first column $v$. Each $P_0^{-1} M P_0$ has block form $\bigl(\begin{smallmatrix} 1 & * \\ 0 & \overline{M} \end{smallmatrix}\bigr)$, and the lower-right blocks $\overline{M}$ inherit all hypotheses on $M_{N - 1}(K)$; applying the induction hypothesis yields $Q \in \mathrm{GL}_{N - 1}(\mathbb{F}_2)$, and $P = P_0 \cdot \mathrm{diag}(1, Q) \in \mathrm{GL}_N(\mathbb{F}_2)$ upper-unitriangularizes $\mathcal{G}$.
+\end{proof}
+
+\begin{theorem}[{Faithful $\mathbb{F}_2$-rational upper-unitriangular embedding; \leandecl{exists\_\allowbreak{}unitriangular\_\allowbreak{}embedding}}]
+Let $(m, i)$ be a unipotent polynomial group law of dimension $n$ over $\mathbb{F}_2$. There exist $N \ge 0$, polynomials $\rho_{rs} \in \mathbb{F}_2[X_0, \dots, X_{n-1}]$ ($0 \le r, s < N$), and scalars $\gamma_{t, r, s} \in \mathbb{F}_2$ ($0 \le t < n$, $0 \le r, s < N$) such that:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item $\rho_{rr} = 1$ for all $r$, $\rho_{rs} = 0$ for all $s < r$, and $\rho_{rs}(0) = 0$ for all $r < s$;
+  \item $\rho(m_K(x, y)) = \rho(x)\, \rho(y)$ in $M_N(K)$ for all $x, y \in K^n$;
+  \item $x_t = \sum_{0 \le r, s < N} \gamma_{t, r, s}\, \rho_{rs}(x)$ for all $x \in K^n$ and all $0 \le t < n$.
+
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Define the comultiplication $\Delta : \mathbb{F}_2[X] \to \mathbb{F}_2[X, Y]$ (where $X = (X_0, \dots, X_{n-1})$ and $Y = (Y_0, \dots, Y_{n-1})$) by $(\Delta f)(X, Y) = f(m(X, Y))$. For each polynomial $f \in \mathbb{F}_2[X]$, write $(\Delta f)(X, Y) = \sum_{\beta \in \mathbb{N}^n} (R_\beta f)(X)\, Y^\beta$ with finitely many non-zero $R_\beta f \in \mathbb{F}_2[X]$. By associativity of $m_K$ (and infinitude of $K$), for every $f \in \mathbb{F}_2[X]$ and $\beta \in \mathbb{N}^n$, applying $\Delta$ to $R_\beta f$ yields
+\[
+  \Delta(R_\beta f)(X, Y) = \sum_{\alpha \in \mathbb{N}^n} (R_\alpha(R_\beta f))(X)\, Y^\alpha,
+\]
+and comparing coefficients of $Z^\beta$ in $f(m(m(X, Y), Z)) = f(m(X, m(Y, Z)))$ shows that each $R_\alpha(R_\beta f)$ is an $\mathbb{F}_2$-linear combination of $\{R_\gamma f : \gamma \in \mathbb{N}^n\}$. Explicitly, writing $m(Y, Z)^\gamma = \sum_\beta c_{\gamma, \beta}(Y) Z^\beta$, we obtain
+\[
+  (R_\beta f)(m(X, Y)) = \sum_\gamma (R_\gamma f)(X)\, c_{\gamma, \beta}(Y).
+\]
+Furthermore, setting $Y = 0$ gives $R_0 f = f$ (since $m(X, 0) = X$). Let $V \subseteq \mathbb{F}_2[X]$ be the finite-dimensional $\mathbb{F}_2$-subspace spanned by $\{R_\beta(X_t) : 0 \le t < n,\, \beta \in \mathbb{N}^n\}$. Then $X_0, \dots, X_{n-1} \in V$ (taking $\beta = 0$) and $V$ is stable under all right-translation operators $\tau_y : f(X) \mapsto f(m_K(X, y))$ on $V_K = V \otimes_{\mathbb{F}_2} K$ ($y \in K^n$).
+
+Choose an $\mathbb{F}_2$-basis $(b_0, \dots, b_{N - 1})$ of $V$. For each $j$, expanding $b_j(m(X, Y)) = \sum_{r = 0}^{N - 1} b_r(X)\, A_{rj}(Y)$ produces polynomials $A_{rj} \in \mathbb{F}_2[Y]$ representing $\tau_y$ in the basis $(b_r)$: associativity and identity of $m_K$ give $A(m_K(y_1, y_2)) = A(y_1) A(y_2)$ and $A(0) = I_N$ for all $y_1, y_2 \in K^n$, while $\pi_K(y, 2^k) = 0$ gives
+\[
+  (A(y) - I_N)^{2^k} = A(y)^{2^k} - I_N = A(\pi_K(y, 2^k)) - I_N = A(0) - I_N = 0.
+\]
+Since $A_{rj} \in \mathbb{F}_2[Y]$ and $K$ is perfect, the monoid $\mathcal{G} = \{A(y) : y \in K^n\} \subseteq M_N(K)$ satisfies $A(y^{1/2})^{(2)} = A(y)$, so Lemma 3.2 yields $P \in \mathrm{GL}_N(\mathbb{F}_2)$ such that $\rho(y) = P^{-1} A(y) P$ is upper-unitriangular for all $y \in K^n$, with entries $\rho_{rs} \in \mathbb{F}_2[Y]$ satisfying $\rho_{rr} = 1$, $\rho_{rs} = 0$ ($s < r$), $\rho_{rs}(0) = (P^{-1} I_N P)_{rs} = 0$ ($r < s$), and $\rho(m_K(x, y)) = \rho(x) \rho(y)$.
+
+Finally, let $(b'_0, \dots, b'_{N - 1})$ be the transformed basis $b'_s = \sum_j P_{js} b_j$ of $V$, so $b'_s(m_K(x, y)) = \sum_r b'_r(x) \rho_{rs}(y)$; setting $x = 0$ gives $b'_s(y) = \sum_r b'_r(0) \rho_{rs}(y)$ (with $b'_r(0) \in \mathbb{F}_2$). Expressing each coordinate $X_t = \sum_s \lambda_{t, s} b'_s \in V$ ($\lambda_{t, s} \in \mathbb{F}_2$) yields $y_t = \sum_{r, s} (\lambda_{t, s} b'_r(0)) \rho_{rs}(y)$.
+\end{proof}
+
+
+\section{Strict Central \texorpdfstring{$\mathbb{G}_a$}{G_a}-Tower Normal Form}
+
+We now deduce from Theorem 3.3 that every $n$-dimensional unipotent polynomial group law over $\mathbb{F}_2$ is isomorphic---as an algebraic group over $\mathbb{F}_2$, and in particular on $\mathbb{F}_2$-points---to a \emph{strict central $\mathbb{G}_a$-tower} of length $n$.
+
+\begin{definition}[{Strict central $\mathbb{G}_a$-tower; \leandecl{StrictTower}}]
+Let $d \ge 0$. A \emph{strict central $\mathbb{G}_a$-tower of length $d$ over $\mathbb{F}_2$} is a tuple $T = (\psi_0, \dots, \psi_{d - 1})$ where each $\psi_r \in \mathbb{F}_2[X_0, \dots, X_{r - 1}, Y_0, \dots, Y_{r - 1}]$ depends only on the first $r$ coordinates of each argument (in particular $\psi_0 \in \mathbb{F}_2$ vanishes by normalization), such that the multiplication $\mu_T : K^d \times K^d \to K^d$ defined by
+\[
+  \mu_T(x, y)_r = x_r + y_r + \psi_r(x_0, \dots, x_{r - 1};\, y_0, \dots, y_{r - 1}) \qquad (0 \le r < d)
+\]
+is associative and satisfies $\mu_T(0, y) = y$ and $\mu_T(x, 0) = x$ for all $x, y \in K^d$.
+
+Notice the crucial properties automatic from Definition 4.1:
+\begin{itemize}[leftmargin=2em]
+  \item $\psi_r(0; y) = \psi_r(x; 0) = 0$ for all $0 \le r < d$ (in particular $\psi_0 = 0$, so $\mu_T(x, y)_0 = x_0 + y_0$).
+  \item Two-sided inverses are given recursively by explicit $\mathbb{F}_2$-polynomials, given by $\iota_T(x)_r = x_r + \psi_r\bigl(x_{< r};\, \iota_T(x)_{< r}\bigr)$ where $z_{< r} := (z_0, \dots, z_{r - 1})$ (in characteristic $2$, this satisfies $\mu_T(x, \iota_T(x)) = 0$, and associativity gives $\mu_T(\iota_T(x), x) = 0$). Thus both $T(K) = (K^d, \mu_T)$ and $T(\mathbb{F}_2) = (\mathbb{F}_2^d, \mu_T|_{\mathbb{F}_2^d})$ are groups, and $\iota : T(\mathbb{F}_2) \hookrightarrow T(K)$ is an injective group homomorphism.
+  \item For each $0 \le k \le d$, the subgroup $G_k = \{x \in T(K) : x_0 = \dots = x_{d - k - 1} = 0\}$ is normal in $T(K)$, and each quotient $G_{k + 1} / G_k \cong \mathbb{G}_a$ is \emph{central} in $T(K) / G_k$ (in particular $G_1 = \{(0, \dots, 0, t) : t \in K\}$ lies in the center $Z(T(K))$ and is isomorphic to $\mathbb{G}_a$).
+  \item Truncating to the first $d - 1$ coordinates gives a strict central $\mathbb{G}_a$-tower $T_{\mathrm{init}}$ of length $d - 1$ and a central extension $0 \to \mathbb{G}_a \to T \to T_{\mathrm{init}} \to 1$. Conversely, if $\theta : (K^n, m_K) \to T(K)$ is a surjective $\mathbb{F}_2$-polynomial group homomorphism and $\zeta \in \mathbb{F}_2[X_0, \dots, X_{n-1}]$ satisfies $\zeta(0) = 0$ and $\zeta(m_K(a, b)) = \zeta(a) + \zeta(b) + \psi(\theta(a), \theta(b))$ with $\psi(0; y) = \psi(x; 0) = 0$, and if $(\theta, \zeta) : K^n \to K^{d + 1}$ is \emph{surjective}, then appending $\psi$ defines a strict central $\mathbb{G}_a$-tower $(T, \psi)$ of length $d + 1$. (Associativity of $\mu_{(T, \psi)}$ follows directly from associativity of $m_K$ and surjectivity of $(\theta, \zeta)$.)
+
+\end{itemize}
+\end{definition}
+When $(\theta, \zeta) : K^n \to K^{d + 1}$ is \emph{not} surjective, we need two algebraic-geometric lemmas to extract a purely additive equation $F\{\zeta(w)\} = g(\theta(w))$ and absorb $\zeta$ without increasing $d$.
+
+\begin{lemma}[{Chevalley dense-open image; \leandecl{chevalley\_\allowbreak{}dense\_\allowbreak{}open}}]
+Let $\Phi : K^n \to K^m$ be a polynomial map defined by $m$ polynomials in $K[X_0, \dots, X_{n-1}]$, and let $Z = \Phi(K^n)$. If no non-zero polynomial $H \in K[Y_0, \dots, Y_{m-1}]$ vanishes identically on $Z$, then there exists a non-zero $H_0 \in K[Y_0, \dots, Y_{m-1}]$ such that $\{y \in K^m : H_0(y) \ne 0\} \subseteq Z$.
+
+\end{lemma}
+\begin{proof}
+Consider the corresponding $K$-algebra homomorphism $\Phi^* : B = K[Y_0, \dots, Y_{m-1}] \to A = K[X_0, \dots, X_{n-1}]$. By hypothesis and Hilbert's Nullstellensatz, $\Phi^*$ is injective (if $\Phi^*(H) = 0$ then $H$ vanishes on $Z$, so $H = 0$). By Chevalley's constructibility theorem (applied via $\mathrm{Spec}(A) \to \mathrm{Spec}(B)$, factoring $A$ as a finite sequence of single-variable polynomial extensions of $B$ together with the quotient by the kernel of $B[X] \to A$), the image $I \subseteq \mathrm{Spec}(B)$ of $\mathrm{Spec}(A)$ is constructible, i.e., a finite union $\bigcup_{j = 1}^s (U_j \cap V_j)$ with $U_j$ open and $V_j$ closed in $\mathrm{Spec}(B)$. Since $\Phi^*$ is injective, the generic point $(0) \in \mathrm{Spec}(B)$ is the image of $(0) \in \mathrm{Spec}(A)$, so $(0) \in U_{j_0} \cap V_{j_0}$ for some $j_0$. Then $V_{j_0} = \mathrm{Spec}(B)$ and $U_{j_0}$ is a non-empty open subset of $\mathrm{Spec}(B)$, hence contains a principal open set $D(H_0)$ with $H_0 \in B \setminus \{0\}$. For every $y \in K^m$ with $H_0(y) \ne 0$, the maximal ideal $\mathfrak{m}_y = (Y_0 - y_0, \dots, Y_{m-1} - y_{m-1}) \in D(H_0)$ lies in $I$, so $\mathfrak{m}_y = (\Phi^*)^{-1}(\mathfrak{p})$ for some prime $\mathfrak{p} \subset A$; choosing a maximal ideal $\mathfrak{m} \supseteq \mathfrak{p}$ of $A$, we still have $(\Phi^*)^{-1}(\mathfrak{m}) = \mathfrak{m}_y$ (by maximality of $\mathfrak{m}_y$), and by the weak Nullstellensatz $\mathfrak{m} = \mathfrak{m}_x$ for some $x \in K^n$, giving $\Phi(x) = y$.
+\end{proof}
+
+\begin{lemma}[{Inseparable polynomial graph descent in characteristic $2$}]
+\textup{(}\leandecl{poly\_\allowbreak{}cleared\_\allowbreak{}bezout}, \leandecl{exists\_\allowbreak{}two\_\allowbreak{}pow\_\allowbreak{}eq\_\allowbreak{}poly}\textup{.)}
+Let $R = K[Y_0, \dots, Y_{d - 1}]$, and let $\sigma : K^d \to K$ be a function whose graph $\{(x, \sigma(x)) : x \in K^d\} \subset K^{d + 1}$ is contained in the zero locus of a non-zero polynomial $H \in R[Z]$ and satisfies $\sigma(0) = 0$. Suppose also that the full image $\{(x, \sigma(x))\}$ comes from a polynomial map $w \mapsto (\theta(w), \zeta(w))$ over $\mathbb{F}_2$ (i.e., $\theta_r, \zeta \in \mathbb{F}_2[X_0, \dots, X_{n-1}]$ with $\theta : K^n \to K^d$ surjective and $\sigma(\theta(w)) = \zeta(w)$ for all $w \in K^n$). Then there exist $s \ge 0$ and $g \in \mathbb{F}_2[Y_0, \dots, Y_{d - 1}]$ with $g(0) = 0$ such that $\zeta(w)^{2^s} = g(\theta(w))$ for all $w \in K^n$.
+
+\end{lemma}
+\begin{proof}
+Among all non-zero polynomials $Q(Z) \in R[Z]$ vanishing on the graph of $\sigma$ (such a $Q$ exists because $H \ne 0$ vanishes on the graph), choose one of minimal degree $m = \deg_Z Q \ge 1$, and divide $Q$ by the greatest common divisor of its $R$-coefficients in the UFD $R$ so that $Q$ is primitive in $R[Z]$. Write $Q(Z) = Q_0(Z^{2^s})$ with $s \ge 0$ maximal, so that the formal derivative $Q_0' = \partial_Z Q_0 \in R[Z]$ is non-zero and $Q_0$ remains primitive of minimal $Z$-degree among non-zero polynomials vanishing on the Frobenius-twisted graph $\Gamma_y = \{(\theta(w), y(w)) : w \in K^n\}$, where $y(w) = \zeta(w)^{2^s} = \sigma(\theta(w))^{2^s}$.
+
+By univariate pseudo-division against $\mathrm{lc}_Z(Q_0)$ and primitivity of $Q_0$, every $F \in R[Z]$ vanishing on $\Gamma_y$ is divisible by $Q_0$; in particular $Q_0$ is irreducible in $R[Z]$ (and in $\mathrm{Frac}(R)[Z]$), and the induced $K$-algebra map $R[Z] / (Q_0) \to K[X_0, \dots, X_{n - 1}]$ is injective. By Chevalley's constructibility theorem, the image $\Gamma_y$ contains $\{(x, z) \in V(Q_0) : H_1(x, z) \ne 0\}$ for some $H_1 \in R[Z]$ not divisible by $Q_0$. Since $Q_0$ is irreducible in $\mathrm{Frac}(R)[Z]$ and divides neither $Q_0'$ nor $H_1$, a cleared univariate B\'ezout identity yields $A, B \in R[Z]$ and $\Delta \in R \setminus \{0\}$ with $A Q_0 + B Q_0' H_1 = \Delta$. Picking $x_0 \in K^d$ with $\Delta(x_0) \cdot \mathrm{lc}_Z(Q_0)(x_0) \ne 0$, the univariate polynomial $Q_0(x_0, Z) \in K[Z]$ is separable of degree $\deg_Z Q_0$ and shares no root with $H_1(x_0, Z)$. If $\deg_Z Q_0 \ge 2$, then $Q_0(x_0, Z)$ has two distinct roots $z_1 \ne z_2$ in $K$, both lying in the fiber of $\Gamma_y$ over $x_0$, contradicting $z_1 = \sigma(x_0)^{2^s} = z_2$.
+
+Hence $\deg_Z Q_0 = 1$, say $Q_0(x, Z) = a(x) Z + b(x)$ with $a, b \in R$ coprime and $a \ne 0$. If $a$ were not a unit in $R$, choosing an irreducible factor $\pi \in R$ of $a$, the identity $a(x) \sigma(x)^{2^s} = b(x)$ would force $b$ to vanish on $V(\pi)$, so $\pi \mid b$ by Hilbert's Nullstellensatz on the prime ideal $(\pi)$, contradicting coprimality. Thus $a \in K^\times$; dividing by $a$ yields $g_K \in R$ with $\zeta(w)^{2^s} = g_K(\theta(w))$ for all $w \in K^n$. For any $x \in K^d$, choosing $w \in K^n$ with $\theta(w) = x$ and using $\theta_r, \zeta \in \mathbb{F}_2[X]$ gives $g_K^{(2)}(x^2) = g_K(x)^2 = \zeta(w)^{2^{s + 1}} = \zeta(w^2)^{2^s} = g_K(\theta(w^2)) = g_K(x^2)$; since $K$ is perfect, $g_K^{(2)} = g_K$, so $g_K = g \in \mathbb{F}_2[Y_0, \dots, Y_{d - 1}]$, and $g(0) = \zeta(0)^{2^s} = 0$.
+\end{proof}
+
+With Lemmas 4.2 and 4.3 in hand, we prove the inductive Frobenius fiber reduction along a strict central $\mathbb{G}_a$-tower.
+
+\begin{proposition}[{Inductive tower fiber reduction}]
+\textup{(}\leandecl{tower\_\allowbreak{}fiber\_\allowbreak{}reduction}, \leandecl{central\_\allowbreak{}ext\_\allowbreak{}step}\textup{.)}
+Let $(K^n, m_K, i_K)$ be a group law with identity $0$, let $T$ be a strict central $\mathbb{G}_a$-tower of length $d$ over $\mathbb{F}_2$, and let $\theta : K^n \to T(K)$ be a surjective $\mathbb{F}_2$-polynomial group homomorphism with $\theta(0) = 0$. Let $\zeta \in \mathbb{F}_2[X_0, \dots, X_{n - 1}]$ and $\psi \in \mathbb{F}_2[Y_0, \dots, Y_{d - 1}, Y'_0, \dots, Y'_{d - 1}]$ satisfy $\zeta(0) = 0$, $\psi(0; y) = \psi(x; 0) = 0$, and $\zeta(m_K(a, b)) = \zeta(a) + \zeta(b) + \psi(\theta(a), \theta(b))$. Suppose there exist a non-zero $f \in \mathbb{F}_2[T]$ and $g \in \mathbb{F}_2[Y_0, \dots, Y_{d - 1}]$ with $g(0) = 0$ such that:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item $f\{\zeta(w)\} = g(\theta(w))$ for all $w \in K^n$;
+  \item for every $e \in K$ with $f\{e\} = 0$, there exists $w \in K^n$ with $\theta(w) = 0$ and $\zeta(w) = e$.
+
+\end{enumerate}
+Then there exist a strict central $\mathbb{G}_a$-tower $T'$ of the same length $d$ over $\mathbb{F}_2$, a surjective $\mathbb{F}_2$-polynomial group homomorphism $\theta' : K^n \to T'(K)$ with $\theta'(0) = 0$, and recovery polynomials $R_x \in \mathbb{F}_2[Y_0, \dots, Y_{d - 1}]^d$ and $R_z \in \mathbb{F}_2[Y_0, \dots, Y_{d - 1}]$ such that $\theta(w) = R_x(\theta'(w))$, $\zeta(w) = R_z(\theta'(w))$, and $(\theta(w) = 0 \land \zeta(w) = 0 \Rightarrow \theta'(w) = 0)$ for all $w \in K^n$.
+
+\end{proposition}
+\begin{proof}
+By induction on $d$.
+\begin{itemize}[leftmargin=2em]
+  \item For $d = 0$, $g(0) = 0$ means $g = 0$, so $f\{\zeta(w)\} = 0$ for all $w \in K^n$; since $\mathrm{ker}(f)$ is finite and $\zeta(0) = 0$, the polynomial $\zeta$ is identically $0$, and $(T', \theta', R_x, R_z) = (T, \theta, (), 0)$ works.
+  \item For $d = d_0 + 1$, write $T = (T_0, \psi_{d_0})$ and $\theta = (\theta_0, \theta_{d_0})$, where $T_0$ has length $d_0$ and $\theta_{d_0}$ is the last coordinate. From (1) and surjectivity of $\theta$, we have
+\[
+  g(\mu_T(x, y)) + g(x) + g(y) = f\{\psi(x, y)\} \qquad (x, y \in K^{d_0 + 1}).
+\]
+Restricting to the central subgroup $\{(0, t) : t \in K\} \subseteq T(K)$ shows that $g_1(t) = g(0, t) \in \mathbb{F}_2[t]$ ($g_1(0) = 0$) and $\psi_1(t, s) = \psi((0, t), (0, s)) \in \mathbb{F}_2[t, s]$ satisfy $(\delta g_1)(t, s) = f\{\psi_1(t, s)\}$. In particular $\psi_1$ is a normalized additive $2$-cocycle (its $3$-coboundary is killed by $f$, hence vanishes by connectedness of $K$ and finiteness of $\mathrm{ker}(f)$). Applying Proposition 2.3 to $\psi_1 = \delta \eta + \sum_{(a, b) \in S_1} t^{2^a} s^{2^b}$ ($a \le b$, $\eta(0) = 0$) and shearing $\zeta$ by $\eta(\theta_{d_0})$, we obtain $(\delta(g_1 + f\{\eta\}))(t, s) = \sum_{i \in \mathrm{supp}(f)} \sum_{(a, b) \in S_1} t^{2^{a + i}} s^{2^{b + i}}$, which forces $S_1 = \emptyset$ (since $f \ne 0$) and hence $\delta(g_1 + f\{\eta\}) = 0$. By Lemma 2.1(1,3), $g_1 + f\{\eta\} = \mathcal{L}_q$ for a unique $q \in \mathbb{F}_2[T]$. Performing a second polynomial shear $\zeta_1(w) = \zeta(w) + \eta(\theta_{d_0}(w)) + \psi((\theta_0(w), 0), (0, \theta_{d_0}(w)))$ converts (1) into the separated additive relation
+\[
+  f\{\zeta_1(w)\} = g_0(\theta_0(w)) + q\{\theta_{d_0}(w)\}, \qquad g_0(x_0) = g(x_0, 0) \in \mathbb{F}_2[Y_0, \dots, Y_{d_0 - 1}].
+\]
+In the Euclidean domain $\mathbb{F}_2[T]$, compute the greatest common divisor $h = \gcd(f, q)$ together with a unimodular matrix $\bigl(\begin{smallmatrix} u_1 & v_1 \\ u_2 & v_2 \end{smallmatrix}\bigr) \in \mathrm{GL}_2(\mathbb{F}_2[T])$ satisfying $u_1 f + v_1 q = h$ and $(-q / h) f + (f / h) q = 0$ (equivalently, iterate Euclidean division steps between $(\zeta_1, \theta_{d_0})$, shearing $\zeta_1 \leftarrow \zeta_1 + c\{\theta_{d_0}\}$ when $\deg q \ge \deg f$ and $\theta_{d_0} \leftarrow \theta_{d_0} + c\{\zeta_1\}$ when $\deg f > \deg q > 0$). This invertible $\mathbb{F}_2$-additive change of variables between $(\theta_{d_0}, \zeta_1)$ and a new central pair $(\xi, \zeta_2)$ reduces the relation to the decoupled form
+\[
+  h\{\zeta_2(w)\} = g_0(\theta_0(w))
+\]
+with $h \in \mathbb{F}_2[T] \setminus \{0\}$, full kernel fibers $\mathrm{ker}(h)$ over $\theta_0 = 0$ (combining hypothesis (2) with the surjectivity of $\theta_{d_0}$ on $\theta_0 = 0$), and mutual $\mathbb{F}_2$-polynomial recovery between $(\theta_{d_0}, \zeta_1)$ and $(\xi, \zeta_2)$. Applying $h$ to the cocycle $\psi_2$ of $\zeta_2$ shows that $h\{\psi_2((x_0, u), (y_0, v))\} = (\delta_{T_0} g_0)(x_0, y_0)$ is independent of $(u, v)$, hence $\psi_2$ factors through $K^{d_0} \times K^{d_0}$ (by finiteness of $\mathrm{ker}(h)$). The induction hypothesis applied to $(T_0, \theta_0, \zeta_2, h, g_0)$ yields a strict tower $(T'_0, \theta'_0)$ of length $d_0$ recovering both $\theta_0$ and $\zeta_2$. Finally, substituting those recovery polynomials expresses the cocycle of $\xi$ over $T'_0$, and $(\theta'_0, \xi) : K^n \to K^{d_0 + 1}$ is surjective (since the fibers over $\theta_0 = 0, \zeta_2 = 0$ preserve $\theta'_0 = 0$ and surject onto $K$ under $\xi$), producing the desired strict tower $T'$ of length $d_0 + 1$ with exact $\mathbb{F}_2$-polynomial recovery of $(\theta, \zeta)$ and trivial joint kernel.
+\end{itemize}
+\end{proof}
+
+\begin{theorem}[{Strict central $\mathbb{G}_a$-tower normal form; \leandecl{exists\_\allowbreak{}strictTower\_\allowbreak{}iso}}]
+Let $(m, i)$ be a unipotent polynomial group law of dimension $n$ over $\mathbb{F}_2$, and let $\Gamma$ be a finite group with a bijection $e : \Gamma \xrightarrow{\sim} \mathbb{F}_2^n$ satisfying $e(uv) = m_{\mathbb{F}_2}(e(u), e(v))$ for all $u, v \in \Gamma$. Then there exists a strict central $\mathbb{G}_a$-tower $T$ of length $n$ over $\mathbb{F}_2$ such that $\Gamma \cong T(\mathbb{F}_2)$ as groups.
+
+\end{theorem}
+\begin{proof}
+Apply Theorem 3.3 to obtain the upper-unitriangular representation $\rho : K^n \to \mathbb{U}_N(K)$ with $\rho_{rs} \in \mathbb{F}_2[X_0, \dots, X_{n - 1}]$ and exact $\mathbb{F}_2$-linear coordinate recovery $x_t = \sum_{r, s} \gamma_{t, r, s} \rho_{rs}(x)$. Enumerate the strictly upper-triangular pairs $\{(r, s) : 0 \le r < s < N\}$ in order of non-decreasing gap $s - r = 1, 2, \dots, N - 1$. By induction along this ordering, we maintain a length $d \ge 0$, a strict central $\mathbb{G}_a$-tower $T$ of length $d$ over $\mathbb{F}_2$, a surjective $\mathbb{F}_2$-polynomial group homomorphism $\theta : (K^n, m_K) \to T(K)$ with $\theta(0) = 0$, and recovery polynomials $R_{rs} \in \mathbb{F}_2[Y_0, \dots, Y_{d - 1}]$ such that $\rho_{rs}(w) = R_{rs}(\theta(w))$ for all previously processed pairs $(r, s)$.
+
+At the next pair $(r, s)$ with $s - r = \ell \ge 1$, set $\zeta = \rho_{rs}$. The matrix homomorphism $\rho(m_K(a, b)) = \rho(a) \rho(b)$ expands as
+\[
+  \zeta(m_K(a, b)) = \zeta(a) + \zeta(b) + \sum_{r < k < s} \rho_{rk}(a)\, \rho_{ks}(b).
+\]
+Every intermediate pair $(r, k)$ and $(k, s)$ has gap strictly less than $\ell$, so is already recovered as $R_{rk}(\theta(a))$ and $R_{ks}(\theta(b))$, giving $\zeta(m_K(a, b)) = \zeta(a) + \zeta(b) + \psi(\theta(a), \theta(b))$ with $\psi(x, y) = \sum_{r < k < s} R_{rk}(x) R_{ks}(y)$ normalized ($\psi(0; y) = \psi(x; 0) = 0$ since $R_{rk}(0) = \rho_{rk}(0) = 0$). Now consider the image $Z = \{(\theta(w), \zeta(w)) : w \in K^n\} \subseteq K^{d + 1}$, which is a subgroup of the extended tower $(T, \psi)(K)$:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item \emph{If $(\theta, \zeta)$ is surjective onto $K^{d + 1}$}, append $\psi$ to obtain a strict central $\mathbb{G}_a$-tower of length $d + 1$, with $\rho_{rs}$ recovered as the new coordinate $Y_d$.
+  \item \emph{If $(\theta, \zeta)$ is not surjective}, then some non-zero polynomial $Q \in K[Y_0, \dots, Y_{d - 1}, Z]$ vanishes identically on $Z$: indeed, if not, Lemma 4.2 would give a dense principal open subset $U = D(H_0) \subseteq Z$ of the subgroup $Z$, and for any $z \in K^{d + 1}$ the two dense principal opens $D(H_0)$ and $z \cdot D(H_0)^{-1}$ intersect (in fact fixing $x = \theta(w)$ and translating along the central subgroup, if $E = \{\zeta(w) : \theta(w) = 0\}$ were infinite, then every fiber over $x$ is a coset of $E$, forcing every $Q$ vanishing on $Z$ to be zero and conversely if $U = D(H_0) \subseteq Z$ then every $z \in K^{d + 1}$ lies in $U \cdot U = Z$). Since $Q \ne 0$ vanishes on $Z$, choosing a point $x_0 \in K^d$ where $Q(x_0, Z) \in K[Z]$ is non-zero shows that the fiber over $x_0$---a translate of $E = \{\zeta(w) : \theta(w) = 0\}$---is finite. Hence $E \subset K$ is a finite additive subgroup containing $0$, and since $\theta_t, \zeta \in \mathbb{F}_2[X]$ it is closed under $e \mapsto e^2$ ($e = \zeta(w)$ with $\theta(w) = 0$ gives $\theta(w^2) = 0$ and $\zeta(w^2) = e^2$). By Lemma 2.1(2), $E = \mathrm{ker}(f_0)$ for a non-zero $f_0 \in \mathbb{F}_2[T]$. Then $\widetilde{\zeta}(w) = f_0\{\zeta(w)\}$ has \emph{singleton} fiber over every $x \in K^d$ (if $\theta(w_1) = \theta(w_2)$ then $\theta(m_K(w_1, i_K(w_2))) = 0$, so $\zeta(w_1) + \zeta(w_2) \in E = \mathrm{ker}(f_0)$, giving $\widetilde{\zeta}(w_1) = \widetilde{\zeta}(w_2)$) and is still not surjective onto $K^{d + 1}$, so Lemma 4.3 yields $s \ge 0$ and $g \in \mathbb{F}_2[Y_0, \dots, Y_{d - 1}]$ ($g(0) = 0$) with $(f_0\{\zeta(w)\})^{2^s} = g(\theta(w))$. Setting $f = T^s f_0 \in \mathbb{F}_2[T] \setminus \{0\}$, we have $f\{\zeta(w)\} = g(\theta(w))$ and $\mathrm{ker}(f) = \mathrm{ker}(f_0) = E$ (since $z^{2^s} = 0 \Rightarrow z = 0$ in the field $K$). Proposition 4.4 therefore replaces $(T, \theta)$ by a length-$d$ strict tower $(T', \theta')$ recovering all previous entries together with $\zeta = \rho_{rs}$.
+
+\end{enumerate}
+When all pairs $(r, s)$ have been processed, Theorem 3.3(3) substitutes to give an $\mathbb{F}_2$-polynomial map $\eta : K^d \to K^n$ such that $\eta(\theta(w)) = w$ for all $w \in K^n$. Since $\theta : K^n \to K^d$ is surjective, $\theta$ and $\eta$ are mutually inverse bijections on $K$-points (with $\eta = \theta^{-1}$), and because both $\theta$ and $\eta$ have coefficients in $\mathbb{F}_2$, they restrict to mutually inverse bijections between $\mathbb{F}_2^n$ and $\mathbb{F}_2^d$. Counting cardinalities gives $2^n = 2^d$, so $d = n$, and $\theta|_{\mathbb{F}_2^n} \circ e : \Gamma \xrightarrow{\sim} T(\mathbb{F}_2)$ is a group isomorphism.
+\end{proof}
+
+
+\section{The Four-Step Tower and Plane-Curve Obstruction}
+
+Throughout this section, let $T$ be a strict central $\mathbb{G}_a$-tower of length $4$ over $\mathbb{F}_2$ (Definition 4.1), with cocycles $\psi_0 = 0$, $\psi_1(x_0; y_0)$, $\psi_2(x_0, x_1; y_0, y_1)$, and $\psi_3(x_0, x_1, x_2; y_0, y_1, y_2)$ over $\mathbb{F}_2$. Write $G = T(K)$ and $\Gamma = T(\mathbb{F}_2) \hookrightarrow G$ (identifying $\Gamma$ with $\{g \in G : g_0, g_1, g_2, g_3 \in \mathbb{F}_2\}$, a subgroup of order $16$). Denote the canonical central series of $G$ by
+\[
+  G_1 = \{g \in G : g_0 = g_1 = g_2 = 0\}, \qquad G_2 = \{g \in G : g_0 = g_1 = 0\}, \qquad G_3 = \{g \in G : g_0 = 0\},
+\]
+and write $e_1(t) = (0, 0, 0, t) \in G_1 \subseteq Z(G)$ for $t \in K$. Observe the following immediate identities in $G$:
+\begin{itemize}[leftmargin=2em]
+  \item $e_1(s) e_1(t) = e_1(s + t)$ and $e_1(t)$ commutes with every $g \in G$;
+  \item for any $h \in G_2$ and $g \in G$, $(h g)_2 = h_2 + g_2$ and $(g h)_2 = g_2 + h_2$ (since $\psi_2(0, 0; -) = \psi_2(-; 0, 0) = 0$), so $[g, h] \in G_1 \subseteq Z(G)$ and $h \in G_2 \Rightarrow h^{-1}_2 = h_2$ and $(h^2)_2 = 0$, i.e., $h^2 = e_1(\psi_3((0, 0, h_2), (0, 0, h_2))) \in G_1$;
+  \item for any $g, k \in G$ with $w = [g, k] \in G_2$, the group commutator identity $[g^2, k] = g [g, k] g^{-1} [g, k] = [g, w]\, w^2$ holds in $G$, and since both $[g, w]$ and $w^2$ lie in $G_1$,
+\begin{equation}
+  [g^2, k]_3 = [g, w]_3 + (w^2)_3 = [g, w]_3 + \psi_3\bigl((0, 0, w_2), (0, 0, w_2)\bigr). \tag{5.1}
+\end{equation}
+  \item whenever $g, k \in G$ and $p = (g_0, g_1)$, $q = (k_0, k_1) \in K^2$ commute in the $2$-dimensional quotient $Q = G / G_2$ (i.e., $\psi_1(p_0, q_0) = \psi_1(q_0, p_0)$), we have $[g, k] \in G_2$ and
+\begin{equation}
+  [g, k]_2 = B(p, q), \qquad \text{where } B(p, q) = \psi_2(p, q) + \psi_2(q, p). \tag{5.2}
+\end{equation}
+
+\end{itemize}
+We prove the core impossibility theorem:
+
+\begin{theorem}[{No $4$-step strict central $\mathbb{G}_a$-tower has class-$3$ $\mathbb{F}_2$-points; \leandecl{strictTower4\_\allowbreak{}class3\_\allowbreak{}false}}]
+For every strict central $\mathbb{G}_a$-tower $T_0$ of length $4$ over $\mathbb{F}_2$, the finite group $T_0(\mathbb{F}_2)$ satisfies $a [b, c] = [b, c] a$ for all $a, b, c \in T_0(\mathbb{F}_2)$.
+
+\end{theorem}
+Assuming Theorem 5.1 for a moment, Theorem 1.2 is immediate: if $\Gamma$ has a unipotent polynomial group law of dimension $4$ over $\mathbb{F}_2$, Theorem 4.5 yields a strict central $\mathbb{G}_a$-tower $T_0$ of length $4$ over $\mathbb{F}_2$ and an isomorphism $\alpha : \Gamma \xrightarrow{\sim} T_0(\mathbb{F}_2)$, transforming $x [y, z] \ne [y, z] x$ into $\alpha(x) [\alpha(y), \alpha(z)] \ne [\alpha(y), \alpha(z)] \alpha(x)$, contradicting Theorem 5.1.
+
+The remainder of this section establishes Theorem 5.1 in four steps. Assume for contradiction that $a [b, c] \ne [b, c] a$ for some $a, b, c \in T_0(\mathbb{F}_2)$.
+
+\subsection{Lazard normalization and finite-group structure on \texorpdfstring{$\mathbb{F}_2$}{F_2}-points}
+
+Associativity of $\mu_{T_0}$ in coordinate $1$ says that $\psi_1 \in \mathbb{F}_2[X, Y]$ is a normalized additive $2$-cocycle. By Proposition 2.3, $\psi_1(X, Y) = (\delta h)(X, Y) + \sum_{(r, s) \in S} X^{2^r} Y^{2^s}$ with $h \in \mathbb{F}_2[T]$, $h(0) = 0$, and $S \subset \{(r, s) \in \mathbb{N}^2 : r \le s\}$ finite. Conjugating $\mu_{T_0}$ by the involutive $\mathbb{F}_2$-polynomial shear $\mathrm{sh}(u_0, u_1, u_2, u_3) = (u_0, u_1 + h(u_0), u_2, u_3)$ produces a new strict central $\mathbb{G}_a$-tower $T$ of length $4$ over $\mathbb{F}_2$ with $T(\mathbb{F}_2) \cong T_0(\mathbb{F}_2)$ and
+\begin{equation}
+  \psi_1(u, v) = \sum_{(r, s) \in S} u^{2^r} v^{2^s} \qquad (u, v \in K). \tag{5.3}
+\end{equation}
+Transporting $(a, b, c)$ along this isomorphism, we still have $a, b, c \in \Gamma = T(\mathbb{F}_2)$ with $w_0 = [b, c]$ satisfying $[a, w_0] \ne 1$. Note that for $u, v \in \mathbb{F}_2$, we have $u^{2^r} = u$ and $v^{2^s} = v$, so $\psi_1(u, v) = (|S| \bmod 2)\, u v$ is symmetric on $\mathbb{F}_2$. Thus $Q(\mathbb{F}_2) = \Gamma / G_2(\mathbb{F}_2)$ is abelian of order $4$, and \emph{every} commutator $[x, y]$ of elements $x, y \in \Gamma$ lies in $G_2$.
+
+\begin{lemma}[{Taussky invariants of $T$ from $\Gamma$}]
+Set $f_1 = \psi_3((0, 0, 1), (0, 0, 1)) \in \mathbb{F}_2$. Under the hypothesis $[a, w_0] \ne 1$ (where $w_0 = [b, c]$ and $a, b, c \in \Gamma$), the following hold:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item $|S|$ is even, so $\psi_1(u, v) = 0$ for all $u, v \in \mathbb{F}_2$, $Q(\mathbb{F}_2) \cong C_2^2$, and $x^2 \in G_2$ for all $x \in \Gamma$.
+  \item $w_{0, 2} = 1$, $f_1 = 1$, and there exists $g_0 \in \Gamma$ with $(g_0^2)_2 = 1$.
+  \item The $2$-cocycle $\psi_2$ satisfies $\psi_2(p, q) + \psi_2(p * q, r) = \psi_2(q, r) + \psi_2(p, q * r)$ on $Q(K) = (K^2, *)$ where $p * q = (p_0 + q_0, p_1 + q_1 + \psi_1(p_0, q_0))$. For every $t \in K$, the map $p \mapsto B((0, t), p)$ is a group homomorphism $Q(K) \to K$, additive in $t$, and $B((0, 1), (1, 0)) = 1$.
+
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+First, since $w_0 \in G_2$ and $[a, w_0] \ne 1$ while $G_1 \subseteq Z(G)$, we must have $w_0 \notin G_1$; because $w_{0, 2} \in \mathbb{F}_2$, this gives $w_{0, 2} = 1$.
+
+(1) Suppose $|S|$ were odd. Then for $u, v \in \mathbb{F}_2$, $\psi_1(u, v) = u v$, so $Q(\mathbb{F}_2) = (\mathbb{F}_2^2, *)$ is cyclic of order $4$ generated by $(1, 0)$ (since $(1, 0)^2 = (0, 1)$ and $(1, 0)^3 = (1, 1)$). Picking $\widetilde{g} \in \Gamma$ projecting to $(1, 0)$, every $x \in \Gamma$ writes as $\widetilde{g}^{r} h$ with $0 \le r < 4$ and $h \in G_2$; since $G_2 / G_1$ is central in $G / G_1$, any two such elements commute modulo $G_1$, so $[b, c] \in G_1$, contradicting $w_{0, 2} = 1$. Thus $|S|$ is even, $\psi_1 = 0$ on $\mathbb{F}_2^2$, and $(x^2)_0 = (x^2)_1 = 0$, i.e., $x^2 \in G_2$, for every $x \in \Gamma$.
+
+(2) For any $h \in G_2$ with $h_2 \in \mathbb{F}_2$, we have $h = (0, 0, 1, 0)^{h_2} e_1(t)$ (where the exponent is $0$ or $1$), so $G_2(\mathbb{F}_2)$ is abelian (in fact cyclic of order $4$ if $f_1 = 1$, or $C_2^2$ if $f_1 = 0$), and $h^2 = e_1(f_1 \cdot h_2)$. In particular, $w_0^2 = e_1(f_1)$. Define $\phi : G \to K$ by $\phi(g) = [g, w_0]_3$. Since $[g, w_0] \in G_1 \subseteq Z(G)$, the identity $[g_1 g_2, w_0] = g_1 [g_2, w_0] g_1^{-1} [g_1, w_0] = [g_1, w_0] [g_2, w_0]$ shows that $\phi$ is a group homomorphism. Moreover, $\phi$ vanishes on $G_2(\mathbb{F}_2)$ (since $G_2(\mathbb{F}_2)$ is abelian) and satisfies $\phi(a) = 1$ (since $\phi(a) \in \mathbb{F}_2 \setminus \{0\}$). Because $(b_0, b_1)$ and $(c_0, c_1)$ are non-zero distinct elements of $\mathbb{F}_2^2$ (if either were $0$ or if they were equal, $b$ and $c$ would differ by an element of $G_2(\mathbb{F}_2)$ and $[b, c]$ would lie in $G_1$, contradicting $w_{0, 2} = 1$), they span $\mathbb{F}_2^2$; thus $a \in \langle b, c \rangle \cdot G_2(\mathbb{F}_2)$ and so $\phi(b) = 1$ or $\phi(c) = 1$.
+
+Now apply (5.1) to any $x, y \in \Gamma$ with $[x, y]_2 = 1$. Writing $[x, y] = w_0 e_1(t)$ (as both lie in $G_2$ and have coordinate $2$ equal to $1$), centrality of $e_1(t)$ gives $[x, [x, y]] = [x, w_0] = e_1(\phi(x))$ and $[x, y]^2 = e_1(f_1)$, so
+\begin{equation}
+  [x^2, y]_3 = \phi(x) + f_1. \tag{5.4}
+\end{equation}
+On the other hand, $x^2 \in G_2(\mathbb{F}_2)$:
+\begin{itemize}[leftmargin=2em]
+  \item if $(x^2)_2 = 0$, then $x^2 \in G_1 \subseteq Z(G)$, so $[x^2, y]_3 = 0$;
+  \item if $(x^2)_2 = 1$, then $x^2 = w_0 e_1(s)$, so $[x^2, y]_3 = [w_0, y]_3 = [y, w_0]_3 = \phi(y)$ (in characteristic $2$, $G_1$ has exponent $2$, so $[w_0, y] = [y, w_0]^{-1} = [y, w_0]$).
+
+\end{itemize}
+In particular, whenever $\phi(y) = 0$ we get $\phi(x) + f_1 = 0$, and whenever $\phi(x) + f_1 \ne 0$ we get $(x^2)_2 = 1$. Consider the three elements $b, c, b c \in \Gamma$, which satisfy $[b, c]_2 = [c, b]_2 = [b c, c]_2 = [b c, b]_2 = 1$ and $\phi(b c) = \phi(b) + \phi(c)$. Since $(\phi(b), \phi(c)) \in \mathbb{F}_2^2 \setminus \{(0, 0)\}$, exactly two of $\{b, c, b c\}$ have $\phi = 1$ and the third has $\phi = 0$; call one with $\phi = 1$ as $x_1$, the other with $\phi = 1$ as $x_2$, and the one with $\phi = 0$ as $y_0$. Taking $(x, y) = (x_1, y_0)$ in (5.4) yields $0 = \phi(x_1) + f_1 = 1 + f_1$, so \textbf{$f_1 = 1$}. Then taking $(x, y) = (y_0, x_1)$ in (5.4) gives $\phi(y_0) + f_1 = 0 + 1 = 1 \ne 0$, forcing \textbf{$(y_0^2)_2 = 1$}, so $g_0 = y_0 \in \Gamma$ has $(g_0^2)_2 = 1$.
+
+(3) Associativity of $\mu_T$ in coordinate $2$ is the normalized $2$-cocycle equation $\psi_2(p, q) + \psi_2(p * q, r) = \psi_2(q, r) + \psi_2(p, q * r)$ on $Q(K)$. Notice that every $(0, t) \in Q(K)$ is central in $Q(K)$ (since $\psi_1(0, -) = \psi_1(-, 0) = 0$). Alternating sums of three instances of the $2$-cocycle equation for $((0, t), p, q)$, $(p, (0, t), q)$, and $(p, q, (0, t))$ give the standard central commutator identity
+\[
+  B((0, t), p * q) = B((0, t), p) + B((0, t), q),
+\]
+and symmetrically $B((0, s + t), p) = B((0, s), p) + B((0, t), p)$ (since $(0, s) * (0, t) = (0, s + t)$). Finally, on $\mathbb{F}_2^2$ we have $B(p, p) = 0$ and $B(0, p) = B(p, 0) = 0$, while $p * q = p + q$ (as $|S|$ is even) and the $2$-cocycle equation makes $B|_{\mathbb{F}_2^2 \times \mathbb{F}_2^2}$ alternating bilinear. Since $B((b_0, b_1), (c_0, c_1)) = w_{0, 2} = 1$, we cannot have $B((0, 1), (1, 0)) = 0$ (otherwise $B$ would vanish identically on $\mathbb{F}_2^2 \times \mathbb{F}_2^2$), so $B((0, 1), (1, 0)) = 1$.
+\end{proof}
+
+\subsection{Eliminating non-abelian quotients: forcing \texorpdfstring{$S = \emptyset$}{S = empty}}
+
+\begin{proposition}[{$Q = \mathbb{G}_a^2$ over $K$; \leandecl{strictTower4\_\allowbreak{}S\_\allowbreak{}empty}}]
+Under the conclusions of Lemma 5.2, we have $S = \emptyset$, and hence $\psi_1 = 0$ identically on $K \times K$.
+
+\end{proposition}
+\begin{proof}
+Assume for contradiction that $S \ne \emptyset$. Consider the antisymmetrized polynomial
+\[
+  \varphi_1(u, v) = \psi_1(u, v) + \psi_1(v, u) = \sum_{(r, s) \in S} \bigl(u^{2^r} v^{2^s} + u^{2^s} v^{2^r}\bigr).
+\]
+First notice that for all $u, v \in K$, the commutator of $(u, 0)$ and $(v, 0)$ in $Q(K)$ is $(0, \varphi_1(u, v))$, so for every $t \in K$ the homomorphism property $B((0, t), p * q) = B((0, t), p) + B((0, t), q)$ onto the abelian group $(K, +)$ forces
+\begin{equation}
+  B\bigl((0, t), (0, \varphi_1(u, v))\bigr) = 0 \qquad \text{for all } t, u, v \in K. \tag{5.5}
+\end{equation}
+
+\emph{Claim 1: $\varphi_1$ is not identically zero, and in fact $\varphi_1 : K \times K \to K$ is surjective.}
+If $\varphi_1 = 0$, then every $(r, s) \in S$ has $r = s$ (if $(r, s) \in S$ with $r < s$, the coefficient of $X^{2^r} Y^{2^s}$ in $\varphi_1$ is $1$ since $(s, r) \notin S$). Writing $S = \{(r, r) : r \in D\}$ with $D$ non-empty and $|D|$ even, $\psi_1(u, v) = \sum_{r \in D} (u v)^{2^r}$ is symmetric (so $Q(K)$ is abelian), and in $Q(K)$ we have $(u, 0) * (u, 0) = (0, \sum_{r \in D} u^{2^{r + 1}})$. Since $D \ne \emptyset$, the additive polynomial $u \mapsto \sum_{r \in D} u^{2^{r + 1}}$ is non-zero and hence surjective onto $K$; thus for any $s \in K$ choosing $u$ with $(u, 0)^2 = (0, s)$ gives $B((0, t), (0, s)) = 2 B((0, t), (u, 0)) = 0$ for all $t, s \in K$. Setting $\gamma(t, w) = B((0, t), (w, 0))$, we have $B((0, t), (w, s)) = \gamma(t, w)$ with $\gamma$ bi-additive (since $(w_1, 0) * (w_2, 0) = (w_1 + w_2, \psi_1(w_1, w_2))$ and $B((0, t), (0, \psi_1(w_1, w_2))) = 0$) and $\gamma(1, 1) = B((0, 1), (1, 0)) = 1$. Moreover, $S = \{(r, r) : r \in D\}$ is trivially Eulerian ($\varphi_1(1, v) = 0$ for all $v$), which immediately puts us in \textbf{Branch 2} below (using only $B((0, t), (0, s)) = 0$, the bi-additive decomposition of $\gamma$ with $\gamma(1, 1) = 1$, and $\varphi_1(1, v) = 0$) and yields a contradiction via Theorem 2.6.
+
+When $S$ contains an off-diagonal pair $(r, s)$ with $r < s$, pick $u_0 \in K$ such that the non-zero additive polynomial $v \mapsto \varphi_1(u_0, v) = \sum_{(r, s) \in S, r < s} (u_0^{2^r} v^{2^s} + u_0^{2^s} v^{2^r})$ is not the zero polynomial in $v$ (for instance let $s_{\max} = \max \{s : \exists r < s,\, (r, s) \in S\}$; its coefficient of $v^{2^{s_{\max}}}$ is $\sum_{r < s_{\max}, (r, s_{\max}) \in S} u_0^{2^r} \ne 0$ for suitable $u_0 \in K$). Since $K$ is algebraically closed, a non-zero additive polynomial $K \to K$ is surjective, so $\varphi_1 : K \times K \to K$ is surjective. By (5.5), we therefore have
+\begin{equation}
+  B((0, t), (0, s)) = 0 \qquad \text{for all } t, s \in K \tag{5.6}
+\end{equation}
+in \emph{both} cases. Consequently, $\gamma(t, w) = B((0, t), (w, 0))$ satisfies $B((0, t), (w, s)) = \gamma(t, w)$ and is bi-additive: additivity in $t$ is Lemma 5.2(3), and additivity in $w$ follows from $(w_1, 0) * (w_2, 0) = (w_1 + w_2, \psi_1(w_1, w_2))$ and (5.6). By Lemma 2.2, $\gamma(t, w) = \sum_{j = 0}^{M - 1} A_j\{t\}\, w^{2^j}$ with $A_j \in \mathbb{F}_2[T]$ and $\sum_{j < M} A_j(1) = \gamma(1, 1) = B((0, 1), (1, 0)) = 1$.
+
+We now split into two mutually exclusive branches according to whether $\varphi_1(1, v) = 0$ for all $v \in K$.
+
+
+\textbf{Branch 1: There exists $v_0 \in K$ with $\varphi_1(1, v_0) \ne 0$.} (Here $\varphi_1$ is automatically surjective onto $K$, and even $v \mapsto \varphi_1(1, v)$ is a non-zero additive polynomial, hence surjective onto $K$)
+
+In $G = T(K)$, write $a(u) = (u, 0, 0, 0)$, $b(t) = (0, t, 0, 0)$, and $c(z) = (0, 0, z, 0)$ for $u, t, z \in K$. Define the commutator and squaring coordinates:
+\begin{itemize}[leftmargin=2em]
+  \item $C(p, z) = [(p_0, p_1, 0, 0), c(z)]_3$ (for $p \in K^2$, $z \in K$), which is additive in $z$ and satisfies $C(p * q, z) = C(p, z) + C(q, z)$ whenever $G_2$ is abelian;
+  \item $F(z) = (c(z)^2)_3 = \psi_3((0, 0, z), (0, 0, z))$, with $F(1) = f_1 = 1$;
+  \item $K_3(s, t) = [b(s), b(t)]_3$ (note $[b(s), b(t)] \in G_1$ because $(0, s)$ and $(0, t)$ commute in $Q(K)$ and $B((0, s), (0, t)) = 0$ by (5.6)).
+
+\end{itemize}
+\emph{Step 1a: $G_2$ is abelian over $K$.} For any $z_1, z_2 \in K$, $[c(z_1), c(z_2)] = e_1(\beta_3(z_1, z_2))$ where $\beta_3(z_1, z_2) = \psi_3((0,0,z_1),(0,0,z_2)) + \psi_3((0,0,z_2),(0,0,z_1))$ is alternating and bi-additive. For any $t, u \in K$, $[b(t), a(u)] \in G_2$ has coordinate $2$ equal to $B((0, t), (u, 0)) = \gamma(t, u)$. Since $[b(t), c(z)] \in G_1 \subseteq Z(G)$ and $[a(u), c(z)] \in G_1 \subseteq Z(G)$, the element $c(z)$ commutes with both $b(t)$ and $a(u)$ modulo $G_1$, and in fact the Hall--Witt identity $[[b(t), a(u)], c(z)] = 1$ holds (as $[b(t), c(z)], [a(u), c(z)] \in Z(G)$). Thus $\beta_3(\gamma(t, u), z) = 0$ for all $t, u, z \in K$. Because $\gamma(1, 1) = 1$, the additive polynomial $t \mapsto \gamma(t, 1)$ is non-zero and hence surjective onto $K$, giving $\beta_3(z_1, z_2) = 0$ for all $z_1, z_2 \in K$, so $G_2$ is abelian. Moreover, $F(z_1 + z_2) = F(z_1) + F(z_2)$ (since $(c(z_1) c(z_2))^2 = c(z_1)^2 c(z_2)^2$ in abelian $G_2$), and $C(p * q, z) = C(p, z) + C(q, z)$ and $C(p, z_1 + z_2) = C(p, z_1) + C(p, z_2)$. In particular, $C((0, \varphi_1(u, v)), z) = 0$, so by surjectivity of $\varphi_1$ we get \textbf{$C((0, s), z) = 0$ for all $s, z \in K$}. Also $K_3(s, t)$ is alternating and bi-additive in $(s, t)$ (since $b(s_1) b(s_2) = b(s_1 + s_2) c(\sigma(s_1, s_2)) e_1(*)$ and $c(-)$ commutes with $b(t)$ as $C((0, t), -) = 0$).
+
+\emph{Step 1b: Universal identity for $[a(u)^2, b(t)]$.} First, $a(u)^2 = b(\psi_1(u, u)) c(\psi_2((u,0),(u,0))) e_1(*)$; since $C((0, t), -) = 0$, $c(-)$ commutes with $b(t)$, so $[a(u)^2, b(t)]_3 = K_3(\psi_1(u, u), t)$. On the other hand, $[a(u), b(t)] \in G_2$ has coordinate $2$ equal to $\gamma(t, u)$, so (5.1) gives $[a(u)^2, b(t)]_3 = C((u, 0), \gamma(t, u)) + F(\gamma(t, u))$. Equating the two yields \textbf{Equation A}:
+\begin{equation}
+  K_3(\psi_1(u, u), t) = C((u, 0), \gamma(t, u)) + F(\gamma(t, u)) \qquad \text{for all } u, t \in K. \tag{5.7}
+\end{equation}
+At $u = 1$, since $|S|$ is even we have $\psi_1(1, 1) = 0$, so $0 = C((1, 0), \gamma(t, 1)) + F(\gamma(t, 1))$; by surjectivity of $t \mapsto \gamma(t, 1)$ (as $\gamma(1, 1) = 1$), we obtain
+\begin{equation}
+  C((1, 0), z) = F(z) \qquad \text{for all } z \in K. \tag{5.8}
+\end{equation}
+Similarly, consider $g_s = a(1) b(s)$ for $s \in K$: since $\psi_1(1, 1) = 0$, the square $g_s^2$ lies in $G_2$, with coordinate $2$ equal to $\sigma_d(s) + B((0, s), (1, 0)) + \psi_2((1, 0), (1, 0))$ where $\sigma_d(s) = \psi_2((0, s), (0, s))$ is additive (because $B((0, s), (0, t)) = 0$ makes $\psi_2((0, s), (0, t))$ symmetric, and $\sigma_d(s + t) = \sigma_d(s) + \sigma_d(t)$). Computing $[b(s)^2, a(1)]_3$ via (5.1): on one hand $b(s)^2 = c(\sigma_d(s)) e_1(*)$, so $[b(s)^2, a(1)]_3 = C((1, 0), \sigma_d(s)) = F(\sigma_d(s))$ by (5.8); on the other hand $[b(s), a(1)] \in G_2$ has coordinate $2$ equal to $\gamma(s, 1)$, so (5.1) gives $[b(s)^2, a(1)]_3 = C((0, s), \gamma(s, 1)) + F(\gamma(s, 1)) = F(\gamma(s, 1))$ (as $C((0, s), -) = 0$). Thus $F(\sigma_d(s) + \gamma(s, 1)) = 0$ for all $s \in K$; since $F$ is a non-zero additive polynomial ($F(1) = 1$, finite kernel) and $\sigma_d(0) + \gamma(0, 1) = 0$, the polynomial $\sigma_d(s) + \gamma(s, 1)$ vanishes identically:
+\begin{equation}
+  \sigma_d(s) = \gamma(s, 1) = B((0, s), (1, 0)) \qquad \text{for all } s \in K. \tag{5.9}
+\end{equation}
+Substitute (5.9) into $(g_s^2)_2$: the two $s$-dependent terms $\sigma_d(s) + B((0, s), (1, 0))$ cancel identically, leaving $(g_s^2)_2 = \psi_2((1, 0), (1, 0)) = \varepsilon \in \mathbb{F}_2$ constant in $s$. Even more, for any $s, v \in K$, compute $[g_s^2, a(v)]_3$ in two ways.
+\begin{itemize}[leftmargin=2em]
+  \item Direct: since $g_s^2 = c(\varepsilon) e_1(*)$, we have $[g_s^2, a(v)]_3 = C((v, 0), \varepsilon)$, which is \textbf{independent of $s$}.
+  \item Via $[g_s, a(v)]$: in $Q(K)$, $[(1, s), (v, 0)] = (0, \varphi_1(1, v))$, so the commutator $w_{s, v} := [g_s, a(v)]$ equals $ b(\varphi_1(1, v)) c(z(s, v)) e_1(*)$ where $z(s, v) = z(0, v) + \gamma(s, v)$ is affine-additive in $s$. Expanding $[g_s^2, a(v)] = g_s w_{s, v} g_s^{-1} w_{s, v}$ and extracting the $s$-dependent terms (subtracting $s = 0$): using (5.8) ($C((1, 0), \gamma(s, v)) = F(\gamma(s, v))$) and (5.9) ($\sigma_d(\varphi_1(1, v)) = \gamma(\varphi_1(1, v), 1)$, with all remaining $c$-terms cancelling in pairs because $C((0, -), -) = 0$ and $F$ is additive), the difference $[g_s^2, a(v)]_3 - [g_0^2, a(v)]_3 = 0$ reduces cleanly to
+\[
+  K_3\bigl(s,\, \varphi_1(1, v)\bigr) = 0 \qquad \text{for all } s, v \in K.
+\]
+\end{itemize}
+Since $v \mapsto \varphi_1(1, v)$ is a non-zero additive polynomial (by the Branch 1 hypothesis $\varphi_1(1, v_0) \ne 0$) and $K$ is algebraically closed, it is surjective onto $K$, forcing \textbf{$K_3(s, t) = 0$ identically on $K \times K$}.
+
+\emph{Step 1c: Instant contradiction from Equation A.} Plugging $K_3 = 0$ into (5.7) gives
+\[
+  C((u, 0), \gamma(t, u)) = F(\gamma(t, u)) \qquad \text{for all } u, t \in K.
+\]
+Because $\gamma(1, 1) = 1$, the set of $u \in K$ for which the additive polynomial $t \mapsto \gamma(t, u)$ is identically zero is \emph{finite} (the polynomial $u \mapsto \gamma(1, u)$ is non-zero, hence has only finitely many roots). For every $u \in K$ outside that finite root set, $t \mapsto \gamma(t, u)$ is a non-zero additive polynomial and hence surjective onto $K$, so there exists $t$ with $\gamma(t, u) = 1$, giving
+\[
+  C((u, 0), 1) = F(1) = 1 \qquad \text{for cofinitely many } u \in K.
+\]
+Since $u \mapsto C((u, 0), 1)$ is a polynomial in $u$ over the infinite field $K$, it must be identically $1$, so $0 = C((0, 0), 1) = 1$, contradiction. This closes Branch 1.
+
+
+\textbf{Branch 2: $\varphi_1(1, v) = 0$ for all $v \in K$.}
+
+As observed in Definition 2.5, $\varphi_1(1, v) = \sum_{(r, s) \in S} (v^{2^r} + v^{2^s}) = 0$ for all $v \in K$ implies (by linear independence of distinct powers $v^{2^n}$) that $\sum_{(r, s) \in S} (e_r + e_s) = 0$ in $\mathbb{F}_2^{(\mathbb{N})}$, i.e., \textbf{$S$ is Eulerian}.
+
+We derive the exact $3$-coboundary identity (2.1) from the $2$-cocycle equation of $\psi_2$ on $Q(K)$:
+\begin{equation}
+  \psi_2(p, q) + \psi_2(p * q, r) = \psi_2(q, r) + \psi_2(p, q * r) \qquad (p, q, r \in K^2). \tag{5.10}
+\end{equation}
+First shear $\psi_2$ by the normalized $2$-coboundary of $f_0(x_0, x_1) = \psi_2((x_0, 0), (0, x_1))$: set $\psi'_2(p, q) = \psi_2(p, q) + f_0(p * q) + f_0(p) + f_0(q)$, which still satisfies (5.10) and has the same antisymmetrization $B$, and now obeys $\psi'_2((u, 0), (0, t)) = 0$ for all $u, t \in K$ (since $(u, 0) * (0, t) = (u, t)$ and $f_0(u, 0) = f_0(0, t) = 0$). Consequently, $\psi'_2((0, t), (u, 0)) = B((0, t), (u, 0)) = \gamma(t, u)$ for all $t, u \in K$.
+
+Next restrict $\psi'_2$ to the central line $\{(0, s) : s \in K\}$: the polynomial $\sigma_0(s, t) := \psi'_2((0, s), (0, t))$ in $ \mathbb{F}_2[s, t]$ is a normalized additive $2$-cocycle, and is \emph{symmetric} because $\sigma_0(s, t) + \sigma_0(t, s) = B((0, s), (0, t)) = 0$ by (5.6). By the symmetric case of Proposition 2.3 (Lazard's theorem), $\sigma_0(s, t) = (\delta \eta)(s, t) + \sum_{k \in K_\sigma} (s t)^{2^k}$ for some $\eta \in \mathbb{F}_2[T]$ ($\eta(0) = 0$) and a finite set $K_\sigma \subset \mathbb{N}$. Performing a second coboundary adjustment $\psi''_2(p, q) = \psi'_2(p, q) + \eta((p * q)_1) + \eta(p_1) + \eta(q_1)$ preserves $\psi''_2((u, 0), (0, t)) = 0$ and $\psi''_2((0, t), (u, 0)) = \gamma(t, u)$, while normalizing
+\[
+  \psi''_2((0, s), (0, t)) = \sum_{k \in K_\sigma} (s t)^{2^k} = \sigma(s, t) \qquad (s, t \in K).
+\]
+From (5.10) we can now expand $\psi''_2((u, s), (v, t))$ completely in terms of $\alpha(u, v) = \psi''_2((u, 0), (v, 0)) \in \mathbb{F}_2[u, v]$:
+\begin{itemize}[leftmargin=2em]
+  \item Putting $p = (u, 0)$, $q = (0, s)$, $r = (v, 0)$ gives $\psi''_2((u, s), (v, 0)) = \alpha(u, v) + \gamma(s, v) + \sigma(s, \psi_1(u, v))$ (using $(0, s) * (v, 0) = (v, s) = (v, 0) * (0, s)$ and $\psi''_2((u, 0), (v, s)) = \alpha(u, v) + \sigma(\psi_1(u, v), s)$ from $p = (u, 0)$, $q = (v, 0)$, $r = (0, s)$).
+  \item Finally, substitute $p = (u, 0)$, $q = (v, 0)$, $r = (w, 0)$ into (5.10). Since $p * q = (u + v, \psi_1(u, v))$ and $q * r = (v + w, \psi_1(v, w))$, we have
+\[
+  \psi''_2(p * q, r) = \alpha(u + v, w) + \gamma(\psi_1(u, v), w) + \sigma\bigl(\psi_1(u, v),\, \psi_1(u + v, w)\bigr),
+\]
+\[
+  \psi''_2(p, q * r) = \alpha(u, v + w) + \sigma\bigl(\psi_1(u, v + w),\, \psi_1(v, w)\bigr).
+\]
+Because $\psi_1$ is bi-additive ($\psi_1(u + v, w) = \psi_1(u, w) + \psi_1(v, w)$ and $\psi_1(u, v + w) = \psi_1(u, v) + \psi_1(u, w)$) and $\sigma$ is symmetric bi-additive, adding the two $\sigma$-terms cancels $\sigma(\psi_1(u, v), \psi_1(v, w))$ against itself and leaves
+\[
+  \sigma\bigl(\psi_1(u, v),\, \psi_1(u, w)\bigr) + \sigma\bigl(\psi_1(u, w),\, \psi_1(v, w)\bigr) = \sum_{k \in K_\sigma} \Bigl(\psi_1(u, w)\bigl(\psi_1(u, v) + \psi_1(v, w)\bigr)\Bigr)^{2^k}.
+\]
+Thus (5.10) at $((u, 0), (v, 0), (w, 0))$ is \textbf{verbatim} the Eulerian bi-additive $3$-coboundary equation (2.1):
+\[
+  (\delta \alpha)(u, v, w) = \sum_{j = 0}^{M - 1} A_j\{\psi_1(u, v)\}\, w^{2^j} + \sum_{k \in K_\sigma} \Bigl(\psi_1(u, w)\bigl(\psi_1(u, v) + \psi_1(v, w)\bigr)\Bigr)^{2^k}.
+\]
+By Theorem 2.6, $S = \emptyset$, contradicting $S \ne \emptyset$. This closes Branch 2 and proves Proposition 5.3.
+\end{itemize}
+\end{proof}
+
+\subsection{The irreducible plane-curve obstruction for \texorpdfstring{$Q = \mathbb{G}_a^2$}{Q = G_a^2}}
+
+We first record the elementary fact that an irreducible plane curve over $K = \overline{\mathbb{F}}_2$ is infinite.
+
+\begin{lemma}[{\leandecl{infinite\_\allowbreak{}zeroLocus\_\allowbreak{}irreducible}}]
+If $P \in K[X_0, X_1]$ is irreducible, then its zero locus $V(P) = \{p \in K^2 : P(p) = 0\}$ is infinite.
+
+\end{lemma}
+\begin{proof}
+Since $P$ is irreducible, it is not a unit and hence has positive degree in at least one variable; by symmetry assume $\deg_{X_1} P = m \ge 1$, and write $P(X_0, X_1) = \sum_{j = 0}^m a_j(X_0) X_1^j$ with $a_m \in K[X_0] \setminus \{0\}$. Because $K$ is infinite and $a_m$ has only finitely many roots, the set $\{u \in K : a_m(u) \ne 0\}$ is infinite. For every $u$ in this infinite set, $P(u, X_1) \in K[X_1]$ has positive degree $m$, hence admits a root $v_u \in K$ (as $K$ is algebraically closed), producing infinitely many distinct points $(u, v_u) \in V(P)$.
+\end{proof}
+
+\begin{proof}[Completion of the proof of Theorem 5.1]
+By Lemma 5.2 and Proposition 5.3, we have $S = \emptyset$, so $\psi_1 = 0$ and the quotient law on $Q(K) = K^2$ is ordinary vector addition $p * q = p + q$. The normalized $2$-cocycle equation $\psi_2(p, q) + \psi_2(p + q, r) = \psi_2(q, r) + \psi_2(p, q + r)$ immediately implies that $B(p, q) = \psi_2(p, q) + \psi_2(q, p)$ is \textbf{bi-additive} and \textbf{alternating} ($B(p, p) = 0$) on $K^2 \times K^2$, defined by a polynomial in $\mathbb{F}_2[X_0, X_1, Y_0, Y_1]$, with $B((0, 1), (1, 0)) = 1 \ne 0$ (Lemma 5.2(3)). By Proposition 2.7, its left radical
+\[
+  \mathrm{ker}(B) = \{p \in K^2 : B(p, q) = 0 \text{ for all } q \in K^2\} \subset K^2
+\]
+is \textbf{finite}. Furthermore, for any $p \in K^2 \setminus \mathrm{ker}(B)$, the map $q \mapsto B(p, q)$ is surjective onto $K$: choosing $q_0 \in K^2$ with $B(p, q_0) \ne 0$, one of the two $\mathbb{F}_2$-additive polynomials $u \mapsto B(p, (u, 0))$ or $v \mapsto B(p, (0, v))$ is non-zero, hence surjective onto the algebraically closed field $K$. In particular, using $p = (0, 1) \notin \mathrm{ker}(B)$, every element of $K$ arises as $B(p, q) = [(p_0, p_1, 0, 0), (q_0, q_1, 0, 0)]_2$; since every $c(z) = (0, 0, z, 0) \in G_2$ commutes with $(p_0, p_1, 0, 0)$ and $(q_0, q_1, 0, 0)$ up to the central subgroup $G_1$, it commutes with their commutator, proving that \textbf{$G_2$ is abelian over $K$}.
+
+Now define two plane polynomials over $K$:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item The \emph{commutator polynomial} $C_1 \in K[X_0, X_1]$ such that for every $p = (p_0, p_1) \in K^2$ and every $h \in G_2$ with $h_2 = 1$,
+\[
+  C_1(p) = \bigl[(p_0, p_1, 0, 0),\, h\bigr]_3 + 1.
+\]
+(Indeed, writing $h = (0, 0, 1, 0) e_1(t)$ with central $e_1(t)$, the third coordinate $[(p_0, p_1, 0, 0), h]_3$ equals $\psi_3((p_0, p_1, 0), (0, 0, 1)) + \psi_3((0, 0, 1), (p_0, p_1, 0))$, which is independent of $t$ and polynomial in $p$.) Observe that
+\begin{equation}
+  C_1(0, 0) = 0 + 1 = 1 \ne 0. \tag{5.11}
+\end{equation}
+  \item The \emph{squaring polynomial} $\Sigma(X_0, X_1) = \psi_2(X_0, X_1;\, X_0, X_1) \in K[X_0, X_1]$. Since $\psi_2(0; 0) = 0$, we have $\Sigma(0, 0) = 0$. On the other hand, by Lemma 5.2(2) there exists $g_0 \in \Gamma$ with $(g_0^2)_2 = 1$; since $(g_0^2)_2 = g_{0, 2} + g_{0, 2} + \psi_2(g_{0, 0}, g_{0, 1}; g_{0, 0}, g_{0, 1}) = \Sigma(g_{0, 0}, g_{0, 1})$, we have $\Sigma(g_{0, 0}, g_{0, 1}) = 1$, so $\Sigma \ne 0$.
+
+\end{enumerate}
+Because $K[X_0, X_1]$ is a unique factorization domain and $\Sigma \ne 0$ satisfies $\Sigma(0, 0) = 0$, factoring $\Sigma$ into irreducible factors and evaluating at $(0, 0)$ yields an \textbf{irreducible polynomial $P \in K[X_0, X_1]$} such that
+\[
+  P \mid \Sigma \qquad \text{and} \qquad P(0, 0) = 0.
+\]
+
+\emph{Claim: $C_1(p) = 0$ for every $p \in V(P) \setminus \mathrm{ker}(B)$.}
+Let $p \in V(P) \setminus \mathrm{ker}(B)$. Since $P \mid \Sigma$, we have $\Sigma(p) = \psi_2(p, p) = 0$, so $g_p = (p_0, p_1, 0, 0) \in G$ satisfies $g_p^2 = (0, 0, \psi_2(p, p), *) = (0, 0, 0, *) \in G_1 \subseteq Z(G)$. Because $p \notin \mathrm{ker}(B)$, by surjectivity of $B(p, -)$ there exists $q \in K^2$ with $B(p, q) = 1$. Set $g_q = (q_0, q_1, 0, 0) \in G$ and $h = [g_p, g_q] \in G_2$, so $h_2 = B(p, q) = 1$. Applying (5.1) to $(g_p, g_q)$, using $g_p^2 \in Z(G)$ (so $[g_p^2, g_q]_3 = 0$) and $f_1 = \psi_3((0, 0, 1), (0, 0, 1)) = 1$ (Lemma 5.2(2)), we obtain
+\[
+  0 = [g_p^2, g_q]_3 = [g_p, h]_3 + \psi_3((0, 0, 1), (0, 0, 1)) = [g_p, h]_3 + 1 = C_1(p),
+\]
+proving the Claim.
+
+Finally, we deduce $V(P) \subseteq \mathrm{ker}(B)$ via Hilbert's Nullstellensatz. Fix any $q \in K^2$ and consider the polynomial $L_q(X_0, X_1) = B((X_0, X_1), q) \in K[X_0, X_1]$. For \emph{every} $p \in V(P)$, either $p \in \mathrm{ker}(B)$ (so $L_q(p) = 0$) or $p \notin \mathrm{ker}(B)$ (so $C_1(p) = 0$ by the Claim); in either case $(C_1 \cdot L_q)(p) = 0$. Thus $C_1 \cdot L_q$ lies in the vanishing ideal $I(V(P))$. Since $P$ is irreducible in the UFD $K[X_0, X_1]$, the principal ideal $(P)$ is prime, and by Hilbert's Nullstellensatz over the algebraically closed field $K$ we have $I(V(P)) = \sqrt{(P)} = (P)$. Hence $C_1 \cdot L_q \in (P)$. By primality of $(P)$, either $C_1 \in (P)$ or $L_q \in (P)$ (equivalently, since $\mathrm{ker}(B)$ is finite, choosing a linear separator vanishing on $\mathrm{ker}(B)$ shows $C_1 \in (P)$ whenever $V(P) \not\subseteq \mathrm{ker}(B)$). However, $C_1 \notin (P)$ because $P(0, 0) = 0$ whereas $C_1(0, 0) = 1 \ne 0$ by (5.11). Therefore $L_q \in (P)$ for \emph{every} $q \in K^2$, so $B(p, q) = L_q(p) = 0$ for all $p \in V(P)$ and all $q \in K^2$, i.e., $V(P) \subseteq \mathrm{ker}(B)$. Since $\mathrm{ker}(B)$ is finite (Proposition 2.7) whereas $V(P)$ is infinite (Lemma 5.4), this is a contradiction. The proof of Theorem 5.1---and hence of Theorem 1.2 and Corollaries 1.3 and 1.4---is complete.
+\end{proof}
+
+
+\section{Formal Verification in Lean 4}
+
+All definitions, intermediate structure and cohomology theorems, and main results of this paper
+(Theorem~1.2, Corollary~1.3, Corollary~1.4, and Proposition~1.5) are formalized and mechanically
+verified in a single self-contained $8{,}554$-line Lean~4 module (\texttt{Mathoverflow262745.lean})
+in the namespace \leandecl{Mathoverflow262745}, built over $12$ selective Mathlib imports. The
+formalization compiles with zero \texttt{sorry}, zero warnings under the standard Mathlib linter
+set, zero \texttt{decide} or \texttt{native\_decide} calls, and zero heartbeat-limit overrides;
+kernel axiom checks and an independent \texttt{comparator} audit against a $90$-line pure-Mathlib
+\texttt{Challenge.lean} verify that all four exported theorems depend solely on \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}. Table~\ref{tab:lean} records the correspondence
+between the paper's results and exact declarations and line numbers in
+\texttt{Mathoverflow262745.lean}.
+
+\begin{table}[htbp]
+\centering
+\caption{Correspondence between paper results and Lean~4 declarations in namespace
+\leandecl{Mathoverflow262745} (\texttt{Mathoverflow262745.lean}).}\label{tab:lean}
+\footnotesize
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.27\textwidth}
+                    >{\raggedright\arraybackslash}p{0.53\textwidth}
+                    >{\raggedright\arraybackslash}p{0.14\textwidth} @{}}
+\toprule
+Result / role & Lean~4 declaration(s) & Line(s) \\
+\midrule
+Def.~1.1: unipotent group law & \leandecl{MulPolynomial}, \leandecl{InvPolynomial},
+  \leandecl{evalMul}, \leandecl{evalInv}, \leandecl{productPower},
+  \leandecl{IsUnipotentGroupLaw} & 69, 73, 77, 82, 87, 93 \\
+Lem.~2.1: Ore additive theory & \leandecl{exists\_addPoly\_of\_additive\_zmod2},
+  \leandecl{exists\_addPoly\_of\_finite\_subgroup},
+  \leandecl{addPoly\_of\_coboundary\_comp} & 742, 754, 931 \\
+Prop.~2.3: Lazard $Z^2(\mathbb{G}_a, \mathbb{G}_a)$ & \leandecl{homog\_ga\_two\_cocycle},
+  \leandecl{ga\_two\_cocycle\_decomp} & 1246, 1597 \\
+Lem.~2.4 \& Lem.~2.2: shuffle \& bi-additive & \leandecl{ga\_three\_coboundary\_shuffle},
+  \leandecl{biadd\_poly\_decomp} & 1789, 2001 \\
+Thm.~2.6: Eulerian $3$-coboundary & \leandecl{cocycle\_zero\_of\_biadd\_three\_coboundary} & 2080 \\
+Prop.~2.7: finite radical on $K^2$ & \leandecl{biadd\_alt\_ker\_finite\_of\_f2\_nonzero} & 2588 \\
+Lems.~3.1--3.2: Kolchin \& $\mathbb{F}_2$-descent & \leandecl{kolchin\_fixed\_vec},
+  \leandecl{f2\_common\_fixed\_vec}, \leandecl{unitriangular\_conjugation} & 2858, 3017, 3091 \\
+Thm.~3.3: $\mathbb{U}_N$ embedding & \leandecl{exists\_unitriangular\_embedding} & 3326 \\
+Def.~4.1: strict $\mathbb{G}_a$-towers & \leandecl{StrictTower}, \leandecl{TowerF2},
+  \leandecl{TowerK2} & 3730, 3817, 5721 \\
+Lems.~4.2--4.3: Chevalley \& descent & \leandecl{chevalley\_dense\_open},
+  \leandecl{poly\_cleared\_bezout}, \leandecl{exists\_two\_pow\_eq\_poly} & 3963, 4118, 4160 \\
+Prop.~4.4: Frobenius fiber reduction & \leandecl{tower\_fiber\_reduction},
+  \leandecl{central\_ext\_step} & 4636, 5237 \\
+Thm.~4.5: strict tower normal form & \leandecl{exists\_strictTower\_iso} & 5467 \\
+Prop.~5.3: forcing $S = \emptyset$ & \leandecl{strictTower4\_nonabelian\_b1\_false},
+  \leandecl{strictTower4\_nonabelian\_b2\_false}, \leandecl{strictTower4\_S\_empty} &
+  6180, 6794, 7128 \\
+Lem.~5.4 \& \S5.3: plane curve & \leandecl{infinite\_zeroLocus\_irreducible},
+  \leandecl{strictTower4\_abelian\_Q\_false} & 6044, 7380 \\
+Thm.~5.1: $4$-step tower obstruction & \leandecl{strictTower4\_class3\_false} & 7681 \\
+Thm.~1.2: order-$16$ class-$3$ groups & \leandecl{not\_unipotent\_of\_order16\_class3} & 8366 \\
+Cor.~1.3: non-realizability of $D_{16}$ & \leandecl{dihedral16\_not\_unipotent} & 8384 \\
+Prop.~1.5: sharpness at $D_8$ & \leandecl{dihedral8\_unipotent\_realizable} & 8407 \\
+Cor.~1.4: MO~262745 \& MO~69397 & \leandecl{mathoverflow\_262745} & 8512 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{CheboluLockridge2017}
+S.~K.~Chebolu and K.~Lockridge, \emph{Fuchs' problem for dihedral groups}, J.\ Pure Appl.\ Algebra
+\textbf{221} (2017), no.~4, 971--982, \texttt{doi:10.1016/j.jpaa.2016.08.015}.
+
+\bibitem{ConradGabberPrasad2015}
+B.~Conrad, O.~Gabber, and G.~Prasad, \emph{Pseudo-Reductive Groups}, 2nd~ed., New Mathematical
+Monographs, vol.~26, Cambridge University Press, Cambridge, 2015.
+
+\bibitem{DemazureGabriel1970}
+M.~Demazure and P.~Gabriel, \emph{Groupes alg\'ebriques. Tome~I: G\'eom\'etrie alg\'ebrique,
+g\'en\'eralit\'es, groupes commutatifs}, Masson \& Cie, Paris; North-Holland Publishing Co.,
+Amsterdam, 1970.
+
+\bibitem{Georges2011}
+Georges, \emph{$p$-groups as rational points of unipotent groups}, MathOverflow question~69397
+(July~3, 2011), \url{https://mathoverflow.net/questions/69397}.
+
+\bibitem{KambayashiMiyanishiTakeuchi1974}
+T.~Kambayashi, M.~Miyanishi, and M.~Takeuchi, \emph{Unipotent Algebraic Groups}, Lecture Notes in
+Mathematics, vol.~414, Springer-Verlag, Berlin--New York, 1974, \texttt{doi:10.1007/BFb0070517}.
+
+\bibitem{Lazard1955}
+M.~Lazard, \emph{Sur les groupes de Lie formels \`a un param\`etre}, Bull.\ Soc.\ Math.\ France
+\textbf{83} (1955), 251--274, \texttt{doi:10.24033/bsmf.1462}.
+
+\bibitem{Milne2017}
+J.~S.~Milne, \emph{Algebraic Groups: The Theory of Group Schemes of Finite Type over a Field},
+Cambridge Studies in Advanced Mathematics, vol.~170, Cambridge University Press, Cambridge, 2017,
+\texttt{doi:10.1017/9781316711736}.
+
+\bibitem{Ore1933}
+\O{}.~Ore, \emph{On a special class of polynomials}, Trans.\ Amer.\ Math.\ Soc.\ \textbf{35}
+(1933), no.~3, 559--584.
+
+\bibitem{Rosenlicht1963}
+M.~Rosenlicht, \emph{Questions of rationality for solvable algebraic groups over nonperfect
+fields}, Ann.\ Mat.\ Pura Appl.\ (4) \textbf{61} (1963), 97--120.
+
+\bibitem{Schoeller1970}
+C.~Schoeller, \emph{\'Etude de la cat\'egorie des alg\`ebres de Hopf commutatives connexes sur un
+corps}, Manuscripta Math.\ \textbf{3} (1970), 133--155, \texttt{doi:10.1007/BF01273307}; and
+\emph{Groupes affines, commutatifs, unipotents sur un corps non parfait}, Bull.\ Soc.\ Math.\
+France \textbf{100} (1972), 241--300, \texttt{doi:10.24033/bsmf.1739}.
+
+\bibitem{Serre1959}
+J.-P.~Serre, \emph{Groupes alg\'ebriques et corps de classes}, Actualit\'es Scientifiques et
+Industrielles, no.~1264, Hermann, Paris, 1959.
+
+\bibitem{Speyer2017}
+D.~E.~Speyer, \emph{Is every $p$-group the $\mathbb{F}_p$-points of a unipotent group},
+MathOverflow question~262745 (February~21, 2017; edited July~15, 2025),
+\url{https://mathoverflow.net/questions/262745}; see also answer~498286 to \emph{Extending scalars
+of $p$-groups}, MathOverflow question~498176 (July~25, 2025),
+\url{https://mathoverflow.net/a/498286}.
+
+\bibitem{Taussky1937}
+O.~Taussky, \emph{A remark on the class field tower}, J.\ London Math.\ Soc.\ \textbf{s1-12}
+(1937), no.~2, 82--85, \texttt{doi:10.1112/jlms/s1-12.1.82}.
+
+\end{thebibliography}
+
+\end{document}
