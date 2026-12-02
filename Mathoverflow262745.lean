@@ -112,11 +112,8 @@ open MvPolynomial (C C_injective IsHomogeneous X X_pow_eq_monomial aeval aeval_C
   monomial_zero notMem_support_iff pderiv pderiv_X rename rename_X rename_rename totalDegree
   totalDegree_C totalDegree_eq_zero_iff_eq_C totalDegree_mul vanishingIdeal zeroLocus)
 
-private abbrev coeff {R σ : Type*} [CommSemiring R] (m : σ →₀ ℕ) (p : MvPolynomial σ R) : R :=
-  p.coeff m
-
 @[simp] private lemma coeff_zero {R σ : Type*} [CommSemiring R] (m : σ →₀ ℕ) :
-    coeff m (0 : MvPolynomial σ R) = 0 := rfl
+    (0 : MvPolynomial σ R).coeff m = 0 := rfl
 open Polynomial (C_mul C_mul_X_pow_eq_monomial C_pow IsRoot X_ne_zero X_sub_C_ne_zero add_comp
   coeff_X_pow coeff_zero_eq_eval_zero degree_C_le degree_eq_natDegree
   degree_sub_eq_left_of_degree_lt dvd_iff_isRoot eq_C_of_natDegree_eq_zero eval_add eval_comp
@@ -310,15 +307,15 @@ private lemma mvPoly_k2_mem_zmod2 {σ : Type} (p : MvPoly σ K2)
       (eval₂_comp_left (frobenius K2 2) (RingHom.id K2) x p).symm
     exact hf.trans (h x).symm
   classical
-  refine ⟨∑ μ ∈ p.support, monomial μ (toF2 (coeff μ p)), ?_⟩
+  refine ⟨∑ μ ∈ p.support, monomial μ (toF2 (p.coeff μ)), ?_⟩
   ext μ
   rw [coeff_map, coeff_sum]; simp only [coeff_monomial]
   by_cases hμ : μ ∈ p.support
   · rw [sum_eq_single μ (fun ν _ hν => if_neg hν) (fun hn => (hn hμ).elim), if_pos rfl]
-    apply iota_toF2; have hc := congr_arg (coeff μ) hmap
+    apply iota_toF2; have hc := congr_arg (fun q_ => q_.coeff μ) hmap
     simpa [coeff_map, frobenius_def, IsF2] using hc
   · rw [sum_eq_zero fun ν hν => if_neg (fun heq : ν = μ => hμ (heq ▸ hν))]
-    have hc : coeff μ p = 0 := notMem_support_iff.mp hμ; simp [hc]
+    have hc : p.coeff μ = 0 := notMem_support_iff.mp hμ; simp [hc]
 
 private lemma poly_k2_eq_zero (p : K2[X]) (h : ∀ a : K2, p.eval a = 0) : p = 0 := by
   have : Infinite K2 := infinite_K2
@@ -356,14 +353,14 @@ private lemma totalDegree_mul_zmod2 {σ F : Type} [Field F] {p q : MvPoly σ F}
     intro h0
     obtain ⟨μ, hμ, hdeg⟩ := p.support.exists_mem_eq_sup (MvPolynomial.support_nonempty.mpr hp)
       fun s => s.sum fun _ e => e
-    have hc := congr_arg (coeff μ) h0; rw [MvPolynomial.coeff_homogeneousComponent] at hc
+    have hc := congr_arg (fun q_ => q_.coeff μ) h0; rw [MvPolynomial.coeff_homogeneousComponent] at hc
     have hμd : Finsupp.degree μ = dp := hdeg.symm
     rw [if_pos hμd] at hc; exact mem_support_iff.mp hμ (by simpa using hc)
   have hqh : homogeneousComponent dq q ≠ 0 := by
     intro h0
     obtain ⟨μ, hμ, hdeg⟩ := q.support.exists_mem_eq_sup (MvPolynomial.support_nonempty.mpr hq)
       fun s => s.sum fun _ e => e
-    have hc := congr_arg (coeff μ) h0; rw [MvPolynomial.coeff_homogeneousComponent] at hc
+    have hc := congr_arg (fun q_ => q_.coeff μ) h0; rw [MvPolynomial.coeff_homogeneousComponent] at hc
     have hμd : Finsupp.degree μ = dq := hdeg.symm
     rw [if_pos hμd] at hc; exact mem_support_iff.mp hμ (by simpa using hc)
   have hprod : homogeneousComponent dp p * homogeneousComponent dq q ≠ 0 := mul_ne_zero hph hqh
@@ -907,16 +904,15 @@ private lemma gaCob_totalDegree_le (p : F2[X]) : (gaCob p).totalDegree ≤ p.nat
   · rw [(gaCob_X_pow_homog i).totalDegree hne]; exact Nat.le_of_lt_succ hi
 
 private lemma gaCob_X_pow_coeff {D s : ℕ} (hs0 : 0 < s) (hslt : s < D) :
-    coeff (single (0 : Fin 2) s + single (1 : Fin 2) (D - s))
-      (gaCob (Polynomial.X ^ D)) = (Nat.choose D s : F2) := by
+    (gaCob (Polynomial.X ^ D)).coeff (single (0 : Fin 2) s + single (1 : Fin 2) (D - s)) = (Nat.choose D s : F2) := by
   set μ := single (0 : Fin 2) s + single (1 : Fin 2) (D - s)
   unfold gaCob
   simp only [map_pow, Polynomial.aeval_X, coeff_add]
-  have h0 : coeff μ ((X 0 : MvPoly (Fin 2) F2) ^ D) = 0 := by
+  have h0 : ((X 0 : MvPoly (Fin 2) F2) ^ D).coeff μ = 0 := by
     rw [X_pow_eq_monomial, coeff_monomial, if_neg]
     intro heq; have := congr_arg (fun f : Fin 2 →₀ ℕ => f 1) heq
     simp [μ] at this; omega
-  have h1 : coeff μ ((X 1 : MvPoly (Fin 2) F2) ^ D) = 0 := by
+  have h1 : ((X 1 : MvPoly (Fin 2) F2) ^ D).coeff μ = 0 := by
     rw [X_pow_eq_monomial, coeff_monomial, if_neg]
     intro heq; have := congr_arg (fun f : Fin 2 →₀ ℕ => f 0) heq
     simp [μ] at this; omega
@@ -1112,7 +1108,7 @@ private lemma even_of_pderiv_eq_zero {φ : MvPoly (Fin 2) F2} {i : Fin 2}
     by_cases hji : j = i
     · subst hji; simp; omega
     · simp [single_eq_of_ne hji]
-  have hc := congr_arg (coeff (μ - single i 1)) h
+  have hc := congr_arg (fun q_ => q_.coeff (μ - single i 1)) h
   rw [MvPolynomial.coeff_pderiv, hsub, coeff_zero] at hc
   set ν : Fin 2 →₀ ℕ := μ - single i 1
   have h1 : ((ν i : F2) + 1) = 1 := by
@@ -1125,7 +1121,7 @@ private lemma exists_sq_of_pderiv_zero {φ : MvPoly (Fin 2) F2}
     (h0 : pderiv 0 φ = 0) (h1 : pderiv 1 φ = 0) :
     ∃ ψ : MvPoly (Fin 2) F2, ψ ^ 2 = φ := by
   classical
-  let ψ : MvPoly (Fin 2) F2 := ∑ μ ∈ φ.support, monomial (μ.mapRange (· / 2) (by simp)) (coeff μ φ)
+  let ψ : MvPoly (Fin 2) F2 := ∑ μ ∈ φ.support, monomial (μ.mapRange (· / 2) (by simp)) (φ.coeff μ)
   refine ⟨ψ, ?_⟩
   have hsq : ∀ (s : Finset (Fin 2 →₀ ℕ)) (g : (Fin 2 →₀ ℕ) → MvPoly (Fin 2) F2),
       (∑ μ ∈ s, g μ) ^ 2 = ∑ μ ∈ s, (g μ) ^ 2 := by
@@ -1138,9 +1134,9 @@ private lemma exists_sq_of_pderiv_zero {φ : MvPoly (Fin 2) F2}
   dsimp only [ψ]; rw [hsq]
   conv_rhs => rw [φ.as_sum]
   refine sum_congr rfl fun μ hμ => ?_
-  rw [sq, monomial_mul]; have hc : coeff μ φ * coeff μ φ = coeff μ φ := by
-    simpa [sq] using zmod2_pow_two_pow (coeff μ φ) 1
-  rw [hc]; refine congr_arg (fun ν : Fin 2 →₀ ℕ => monomial ν (coeff μ φ)) ?_
+  rw [sq, monomial_mul]; have hc : φ.coeff μ * φ.coeff μ = φ.coeff μ := by
+    simpa [sq] using zmod2_pow_two_pow (φ.coeff μ) 1
+  rw [hc]; refine congr_arg (fun ν : Fin 2 →₀ ℕ => monomial ν (φ.coeff μ)) ?_
   refine Finsupp.ext fun i => ?_
   rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨j, rfl⟩
   · have := even_of_pderiv_eq_zero h0 hμ; simp; omega
@@ -1181,7 +1177,7 @@ private lemma pderiv0_of_homog_cocycle {D : ℕ} (hD : 0 < D) {ψ : MvPoly (Fin 
   simp only [map_zero, rew, hf1, hf2, hf3, hid, mul_zero, mul_one, zero_add, add_zero] at hd'
   have hhom : (pderiv 0 ψ).IsHomogeneous (D - 1) := by
     intro μ hμ; rw [MvPolynomial.coeff_pderiv] at hμ
-    have hμ' : coeff (μ + single 0 1) ψ ≠ 0 := fun hz => hμ (by rw [hz, zero_mul])
+    have hμ' : ψ.coeff (μ + single 0 1) ≠ 0 := fun hz => hμ (by rw [hz, zero_mul])
     have hd0 := hψ hμ'
     rw [weight_apply, sum_fintype _ _ (fun _ => zero_mul _), sum_univ_two] at hd0 ⊢
     simp only [Pi.one_apply, Finsupp.coe_add, Pi.add_apply, single_eq_same,
@@ -1189,11 +1185,11 @@ private lemma pderiv0_of_homog_cocycle {D : ℕ} (hD : 0 < D) {ψ : MvPoly (Fin 
       mul_one] at hd0 ⊢
     omega
   set μ₀ : Fin 2 →₀ ℕ := single 1 (D - 1)
-  set c : F2 := coeff μ₀ (pderiv 0 ψ)
+  set c : F2 := (pderiv 0 ψ).coeff μ₀
   have hspec : ∀ q : MvPoly (Fin 2) F2, aeval ![0, q] (pderiv 0 ψ) = C c * q ^ (D - 1) := by
     intro q
-    have hmq : ∀ μ : Fin 2 →₀ ℕ, aeval ![0, q] (monomial μ (coeff μ (pderiv 0 ψ))) =
-        C (coeff μ (pderiv 0 ψ)) * ((0 : MvPoly (Fin 2) F2) ^ μ 0 * q ^ μ 1) := fun μ => by
+    have hmq : ∀ μ : Fin 2 →₀ ℕ, aeval ![0, q] (monomial μ ((pderiv 0 ψ).coeff μ)) =
+        C ((pderiv 0 ψ).coeff μ) * ((0 : MvPoly (Fin 2) F2) ^ μ 0 * q ^ μ 1) := fun μ => by
       rw [aeval_monomial, prod_fintype _ _ (fun _ => pow_zero _),
         prod_univ_two, algebraMap_eq]; rfl
     conv_lhs => rw [(pderiv 0 ψ).as_sum]
@@ -1316,7 +1312,7 @@ private lemma homog_ga_two_cocycle : ∀ D : ℕ, 0 < D → ∀ ψ : MvPoly (Fin
       have hkpos : 0 < k := by
         by_contra hk0; have hk' : k = 0 := by omega
         subst hk'; simp only [pow_zero, pow_one] at hform'
-        have hc := congr_arg (coeff (single (0 : Fin 2) 1)) hform'
+        have hc := congr_arg (fun q_ => q_.coeff (single (0 : Fin 2) 1)) hform'
         rw [MvPolynomial.coeff_pderiv, X, coeff_monomial, if_pos rfl]
           at hc
         have hμ : single (0 : Fin 2) 1 + single (1 : Fin 2) 1 ∈ η.support := by
@@ -1384,19 +1380,19 @@ private lemma homog_ga_two_cocycle : ∀ D : ℕ, 0 < D → ∀ ψ : MvPoly (Fin
           have hD' : 0 < D / 2 := by omega
           have hD'lt : D / 2 < D := by omega
           have hψ'h : ψ'.IsHomogeneous (D / 2) := by
-            intro μ hμ; have h2 : coeff (μ + μ) (ψ' ^ 2) = coeff μ ψ' := by
+            intro μ hμ; have h2 : (ψ' ^ 2).coeff (μ + μ) = ψ'.coeff μ := by
               conv_lhs => rw [ψ'.as_sum]
-              have hsq : ∀ (s : Finset (Fin 2 →₀ ℕ)), (∑ ν ∈ s, monomial ν (coeff ν ψ')) ^ 2 =
-                  ∑ ν ∈ s, monomial (ν + ν) (coeff ν ψ') := by
+              have hsq : ∀ (s : Finset (Fin 2 →₀ ℕ)), (∑ ν ∈ s, monomial ν (ψ'.coeff ν)) ^ 2 =
+                  ∑ ν ∈ s, monomial (ν + ν) (ψ'.coeff ν) := by
                 intro s
                 induction s using Finset.induction_on with
                 | empty => simp
                 | @insert a s ha ih =>
                   rw [sum_insert ha, sum_insert ha, ← ih]; have := mvPoly_zmod2_add_pow_two_pow
-                    (monomial a (coeff a ψ'))
-                    (∑ ν ∈ s, monomial ν (coeff ν ψ')) 1
+                    (monomial a (ψ'.coeff a))
+                    (∑ ν ∈ s, monomial ν (ψ'.coeff ν)) 1
                   simp only [pow_one] at this; rw [this, sq, monomial_mul]
-                  have hc := zmod2_pow_two_pow (coeff a ψ') 1
+                  have hc := zmod2_pow_two_pow (ψ'.coeff a) 1
                   simp only [pow_one, sq] at hc; rw [hc]
               rw [hsq, coeff_sum, sum_eq_single μ]
               · simp
@@ -1524,7 +1520,7 @@ private lemma homog_ga_two_cocycle : ∀ D : ℕ, 0 < D → ∀ ψ : MvPoly (Fin
             omega
           have hηz : η = 0 := by
             ext μ
-            rw [coeff_zero]; by_contra hne
+            change η.coeff μ = 0; by_contra hne
             have hμ : μ ∈ η.support := mem_support_iff.mpr hne
             have he0 := even_of_pderiv_eq_zero hη0 hμ; have he1 := even_of_pderiv_eq_zero hη1 hμ
             have hdeg : μ 0 + μ 1 = 2 := by
@@ -1534,9 +1530,9 @@ private lemma homog_ga_two_cocycle : ∀ D : ℕ, 0 < D → ∀ ψ : MvPoly (Fin
               have hc := congr_arg (fun p => p.coeff 2) hηc.2.1
               conv_lhs at hc => rw [η.as_sum]
               simp only [map_sum, aeval_monomial, finsetSum_coeff, Polynomial.coeff_zero] at hc
-              have hev : ∀ ν : Fin 2 →₀ ℕ, (algebraMap F2 (F2[X]) (coeff ν η) *
+              have hev : ∀ ν : Fin 2 →₀ ℕ, (algebraMap F2 (F2[X]) (η.coeff ν) *
                     ν.prod fun i k => (![Polynomial.X, (0 : F2[X])] i) ^ k) =
-                  Polynomial.C (coeff ν η) *
+                  Polynomial.C (η.coeff ν) *
                     (Polynomial.X ^ (ν 0) * (0 : F2[X]) ^ (ν 1)) := fun ν => by
                 rw [prod_fintype _ _ (fun _ => pow_zero _), prod_univ_two]; rfl
               simp_rw [hev] at hc
@@ -1553,9 +1549,9 @@ private lemma homog_ga_two_cocycle : ∀ D : ℕ, 0 < D → ∀ ψ : MvPoly (Fin
               have hc := congr_arg (fun p => p.coeff 2) hηc.2.2
               conv_lhs at hc => rw [η.as_sum]
               simp only [map_sum, aeval_monomial, finsetSum_coeff, Polynomial.coeff_zero] at hc
-              have hev : ∀ ν : Fin 2 →₀ ℕ, (algebraMap F2 (F2[X]) (coeff ν η) *
+              have hev : ∀ ν : Fin 2 →₀ ℕ, (algebraMap F2 (F2[X]) (η.coeff ν) *
                     ν.prod fun i k => (![(0 : F2[X]), Polynomial.X] i) ^ k) =
-                  Polynomial.C (coeff ν η) *
+                  Polynomial.C (η.coeff ν) *
                     ((0 : F2[X]) ^ (ν 0) * Polynomial.X ^ (ν 1)) := fun ν => by
                 rw [prod_fintype _ _ (fun _ => pow_zero _), prod_univ_two]; rfl
               simp_rw [hev] at hc
@@ -1575,17 +1571,17 @@ private lemma homog_ga_two_cocycle : ∀ D : ℕ, 0 < D → ∀ ψ : MvPoly (Fin
         · exfalso
           have hDge4 : 4 ≤ D := by omega
           set μ : Fin 2 →₀ ℕ := single 0 1 + single 1 (D - 2)
-          have hcl := congr_arg (coeff μ) hform; rw [MvPolynomial.coeff_pderiv] at hcl
+          have hcl := congr_arg (fun q_ => q_.coeff μ) hform; rw [MvPolynomial.coeff_pderiv] at hcl
           have h2 : (μ 0 + 1 : F2) = 0 := by simp [μ]; rfl
           rw [h2, mul_zero] at hcl
-          have hcr : coeff μ (((X 0 : MvPoly (Fin 2) F2) + X 1) ^ (D - 1) +
-                (X 0) ^ (D - 1)) = 1 := by
+          have hcr : (((X 0 : MvPoly (Fin 2) F2) + X 1) ^ (D - 1) +
+                (X 0) ^ (D - 1)).coeff μ = 1 := by
             have hc := gaCob_X_pow_coeff (D := D - 1) (s := 1) (by omega) (by omega)
             have hsub : D - 1 - 1 = D - 2 := by omega
             rw [hsub] at hc
             unfold gaCob at hc
             simp only [map_pow, Polynomial.aeval_X, coeff_add] at hc
-            have h1 : coeff μ ((X 1 : MvPoly (Fin 2) F2) ^ (D - 1)) = 0 := by
+            have h1 : ((X 1 : MvPoly (Fin 2) F2) ^ (D - 1)).coeff μ = 0 := by
               rw [X_pow_eq_monomial, coeff_monomial, if_neg]
               intro heq; have := congr_arg (fun f : Fin 2 →₀ ℕ => f 0) heq; simp [μ] at this
             rw [h1, add_zero, Nat.choose_one_right] at hc
@@ -1629,12 +1625,12 @@ private lemma ga_two_cocycle_decomp : ∀ n : ℕ, ∀ φ : MvPoly (Fin 2) F2,
         conv_lhs => rw [φ.as_sum]
         conv_rhs => rw [ψ.as_sum]
         simp only [map_sum]
-        have hmon : ∀ μ : Fin 2 →₀ ℕ, (aeval f (monomial μ (coeff μ φ))).IsHomogeneous
+        have hmon : ∀ μ : Fin 2 →₀ ℕ, (aeval f (monomial μ (φ.coeff μ))).IsHomogeneous
               (μ 0 + μ 1) := by
           intro μ; rw [aeval_monomial, prod_fintype _ _ (fun _ => pow_zero _), prod_univ_two]
-          change (C (coeff μ φ) * (f 0 ^ μ 0 * f 1 ^ μ 1)).IsHomogeneous (μ 0 + μ 1)
+          change (C (φ.coeff μ) * (f 0 ^ μ 0 * f 1 ^ μ 1)).IsHomogeneous (μ 0 + μ 1)
           have h0 := (hf 0).pow (μ 0); have h1 := (hf 1).pow (μ 1)
-          rw [one_mul] at h0 h1; exact (h0.mul h1).C_mul (coeff μ φ)
+          rw [one_mul] at h0 h1; exact (h0.mul h1).C_mul (φ.coeff μ)
         have hsupp : ψ.support ⊆ φ.support := by
           intro μ hμ; rw [mem_support_iff] at hμ ⊢
           intro hz; apply hμ
@@ -1669,12 +1665,12 @@ private lemma ga_two_cocycle_decomp : ∀ n : ℕ, ∀ φ : MvPoly (Fin 2) F2,
           exact hc
         · have hc := congr_arg (fun p : F2[X] => p.coeff D) hcoc.2.1
           have hrew : ∀ q : MvPoly (Fin 2) F2, (aeval ![Polynomial.X, (0 : F2[X])] q).coeff D =
-              coeff (single 0 D) q := by
+              q.coeff (single 0 D) := by
             intro q
             have hm0 : ∀ (r : MvPoly (Fin 2) F2) (μ : Fin 2 →₀ ℕ),
                 aeval ![Polynomial.X, (0 : F2[X])]
-                  (monomial μ (coeff μ r)) =
-                Polynomial.C (coeff μ r) *
+                  (monomial μ (r.coeff μ)) =
+                Polynomial.C (r.coeff μ) *
                   (Polynomial.X ^ μ 0 * (0 : F2[X]) ^ μ 1) := fun r μ => by
               rw [aeval_monomial, prod_fintype _ _ (fun _ => pow_zero _), prod_univ_two]; rfl
             conv_lhs => rw [q.as_sum]
@@ -1696,8 +1692,8 @@ private lemma ga_two_cocycle_decomp : ∀ n : ℕ, ∀ φ : MvPoly (Fin 2) F2,
               · simp [zero_pow h1]
           rw [hrew, Polynomial.coeff_zero] at hc; ext m; rw [Polynomial.coeff_zero]
           have hm0 : ∀ μ : Fin 2 →₀ ℕ, aeval ![Polynomial.X, (0 : F2[X])]
-                (monomial μ (coeff μ ψ)) =
-              Polynomial.C (coeff μ ψ) * (Polynomial.X ^ μ 0 * (0 : F2[X]) ^ μ 1) := fun μ => by
+                (monomial μ (ψ.coeff μ)) =
+              Polynomial.C (ψ.coeff μ) * (Polynomial.X ^ μ 0 * (0 : F2[X]) ^ μ 1) := fun μ => by
             rw [aeval_monomial, prod_fintype _ _ (fun _ => pow_zero _), prod_univ_two]; rfl
           conv_lhs => rw [ψ.as_sum]
           simp only [map_sum, hm0, finsetSum_coeff]; refine sum_eq_zero fun μ hμ => ?_
@@ -1711,12 +1707,12 @@ private lemma ga_two_cocycle_decomp : ∀ n : ℕ, ∀ φ : MvPoly (Fin 2) F2,
           · simp [zero_pow h1]
         · have hc := congr_arg (fun p : F2[X] => p.coeff D) hcoc.2.2
           have hrew : ∀ q : MvPoly (Fin 2) F2, (aeval ![(0 : F2[X]), Polynomial.X] q).coeff D =
-              coeff (single 1 D) q := by
+              q.coeff (single 1 D) := by
             intro q
             have hm1 : ∀ (r : MvPoly (Fin 2) F2) (μ : Fin 2 →₀ ℕ),
                 aeval ![(0 : F2[X]), Polynomial.X]
-                  (monomial μ (coeff μ r)) =
-                Polynomial.C (coeff μ r) *
+                  (monomial μ (r.coeff μ)) =
+                Polynomial.C (r.coeff μ) *
                   ((0 : F2[X]) ^ μ 0 * Polynomial.X ^ μ 1) := fun r μ => by
               rw [aeval_monomial, prod_fintype _ _ (fun _ => pow_zero _), prod_univ_two]; rfl
             conv_lhs => rw [q.as_sum]
@@ -1738,8 +1734,8 @@ private lemma ga_two_cocycle_decomp : ∀ n : ℕ, ∀ φ : MvPoly (Fin 2) F2,
               · simp [zero_pow h0]
           rw [hrew, Polynomial.coeff_zero] at hc; ext m; rw [Polynomial.coeff_zero]
           have hm1 : ∀ μ : Fin 2 →₀ ℕ, aeval ![(0 : F2[X]), Polynomial.X]
-                (monomial μ (coeff μ ψ)) =
-              Polynomial.C (coeff μ ψ) * ((0 : F2[X]) ^ μ 0 * Polynomial.X ^ μ 1) := fun μ => by
+                (monomial μ (ψ.coeff μ)) =
+              Polynomial.C (ψ.coeff μ) * ((0 : F2[X]) ^ μ 0 * Polynomial.X ^ μ 1) := fun μ => by
             rw [aeval_monomial, prod_fintype _ _ (fun _ => pow_zero _), prod_univ_two]; rfl
           conv_lhs => rw [ψ.as_sum]
           simp only [map_sum, hm1, finsetSum_coeff]; refine sum_eq_zero fun μ hμ => ?_
@@ -1800,8 +1796,7 @@ private lemma ga_three_coboundary_shuffle (α : MvPoly (Fin 2) F2)
     let m0 : Fin M →₀ ℕ := single ⟨r, hr⟩ 1 + single ⟨s, hs⟩ 1 + single ⟨t, ht⟩ 1
     let triples : Finset (Fin M × Fin M × Fin M) := univ.filter fun p =>
         single p.1 1 + single p.2.1 1 + single p.2.2 1 = m0
-    ∑ p ∈ triples, coeff
-      (single 0 (2 ^ p.1.1) + single 1 (2 ^ p.2.1.1) + single 2 (2 ^ p.2.2.1)) δ = 0 := by
+    ∑ p ∈ triples, δ.coeff (single 0 (2 ^ p.1.1) + single 1 (2 ^ p.2.1.1) + single 2 (2 ^ p.2.2.1)) = 0 := by
   intro δ m0 triples; have h2even : ∀ a : ℕ, (Nat.choose (2 ^ a + 2 ^ a) (2 ^ a) : F2) = 0 := by
     intro a
     have hpoly : ((Polynomial.X + 1 : F2[X]) ^ (2 ^ (a + 1))).coeff (2 ^ a) =
@@ -1863,22 +1858,21 @@ private lemma ga_three_coboundary_shuffle (α : MvPoly (Fin 2) F2)
         (X 0 + X 1) ^ a * (X 2) ^ b +
         (X 1) ^ a * (X 2) ^ b +
         (X 0) ^ a * (X 1 + X 2) ^ b
-      ∑ p ∈ triples, coeff
-        (single 0 (2 ^ p.1.1) + single 1 (2 ^ p.2.1.1) + single 2 (2 ^ p.2.2.1)) δm = 0 := by
+      ∑ p ∈ triples, δm.coeff (single 0 (2 ^ p.1.1) + single 1 (2 ^ p.2.1.1) + single 2 (2 ^ p.2.2.1)) = 0 := by
     intro a b δm
     let ν : Fin M × Fin M × Fin M → (Fin 3 →₀ ℕ) := fun p =>
       single 0 (2 ^ p.1.1) + single 1 (2 ^ p.2.1.1) + single 2 (2 ^ p.2.2.1)
     have hpos : ∀ p : Fin M × Fin M × Fin M, ∀ i : Fin 3, 0 < ν p i := by
       intro p i; fin_cases i <;> simp [ν]
-    have h01 : ∀ p, coeff (ν p) ((X 0 : MvPoly (Fin 3) F2) ^ a * (X 1) ^ b) = 0 := by
+    have h01 : ∀ p, ((X 0 : MvPoly (Fin 3) F2) ^ a * (X 1) ^ b).coeff (ν p) = 0 := by
       intro p; rw [X_pow_eq_monomial, X_pow_eq_monomial, monomial_mul, coeff_monomial, if_neg]
       intro heq; have := congr_arg (fun f : Fin 3 →₀ ℕ => f 2) heq; have hp := hpos p 2
       simp at this; omega
-    have h12 : ∀ p, coeff (ν p) ((X 1 : MvPoly (Fin 3) F2) ^ a * (X 2) ^ b) = 0 := by
+    have h12 : ∀ p, ((X 1 : MvPoly (Fin 3) F2) ^ a * (X 2) ^ b).coeff (ν p) = 0 := by
       intro p; rw [X_pow_eq_monomial, X_pow_eq_monomial, monomial_mul, coeff_monomial, if_neg]
       intro heq; have := congr_arg (fun f : Fin 3 →₀ ℕ => f 0) heq; have hp := hpos p 0
       simp at this; omega
-    have hterm1 : ∀ p, coeff (ν p) (((X 0 : MvPoly (Fin 3) F2) + X 1) ^ a * (X 2) ^ b) =
+    have hterm1 : ∀ p, (((X 0 : MvPoly (Fin 3) F2) + X 1) ^ a * (X 2) ^ b).coeff (ν p) =
         if a = 2 ^ p.1.1 + 2 ^ p.2.1.1 ∧ b = 2 ^ p.2.2.1 then
           (Nat.choose a (2 ^ p.1.1) : F2) else 0 := by
       intro p; rw [add_pow, sum_mul, coeff_sum]
@@ -1909,7 +1903,7 @@ private lemma ga_three_coboundary_shuffle (α : MvPoly (Fin 2) F2)
         have c1 := congr_arg (fun f : Fin 3 →₀ ℕ => f 1) heq
         have c2 := congr_arg (fun f : Fin 3 →₀ ℕ => f 2) heq
         exact hab ⟨by simp [ν] at c0 c1; omega, by simpa [ν] using c2⟩
-    have hterm2 : ∀ p, coeff (ν p) ((X 0 : MvPoly (Fin 3) F2) ^ a * (X 1 + X 2) ^ b) =
+    have hterm2 : ∀ p, ((X 0 : MvPoly (Fin 3) F2) ^ a * (X 1 + X 2) ^ b).coeff (ν p) =
         if a = 2 ^ p.1.1 ∧ b = 2 ^ p.2.1.1 + 2 ^ p.2.2.1 then
           (Nat.choose b (2 ^ p.2.1.1) : F2) else 0 := by
       intro p; rw [add_pow, mul_sum, coeff_sum]
@@ -1941,8 +1935,8 @@ private lemma ga_three_coboundary_shuffle (α : MvPoly (Fin 2) F2)
         exact hab ⟨by simpa [ν] using c0, by simp [ν] at c1 c2; omega⟩
     simp only [δm, coeff_add, sum_add_distrib]
     rw [sum_eq_zero fun p _ => h01 p, sum_eq_zero fun p _ => h12 p, zero_add, add_zero]
-    have hs1 : ∑ p ∈ triples, coeff (ν p) (((X 0 : MvPoly (Fin 3) F2) + X 1) ^ a *
-          (X 2) ^ b) = 0 := by
+    have hs1 : ∑ p ∈ triples, (((X 0 : MvPoly (Fin 3) F2) + X 1) ^ a *
+          (X 2) ^ b).coeff (ν p) = 0 := by
       simp_rw [hterm1]
       refine inv_sum triples (fun p => (p.2.1, p.1, p.2.2)) _
         (fun p hp => by
@@ -1958,8 +1952,8 @@ private lemma ga_three_coboundary_shuffle (α : MvPoly (Fin 2) F2)
           split_ifs with h
           · rw [h.1, ← heq, h2even]
           · rfl)
-    have hs2 : ∑ p ∈ triples, coeff (ν p) ((X 0 : MvPoly (Fin 3) F2) ^ a *
-          (X 1 + X 2) ^ b) = 0 := by
+    have hs2 : ∑ p ∈ triples, ((X 0 : MvPoly (Fin 3) F2) ^ a *
+          (X 1 + X 2) ^ b).coeff (ν p) = 0 := by
       simp_rw [hterm2]
       refine inv_sum triples (fun p => (p.1, p.2.2, p.2.1)) _
         (fun p hp => by
@@ -2185,9 +2179,8 @@ private lemma cocycle_zero_of_biadd_three_coboundary (S : Finset (ℕ × ℕ))
         let m0 : Fin B →₀ ℕ := single ⟨r, hr⟩ 1 + single ⟨s, hs⟩ 1 + single ⟨t, ht⟩ 1
         let triples : Finset (Fin B × Fin B × Fin B) := univ.filter fun u =>
           single u.1 1 + single u.2.1 1 + single u.2.2 1 = m0
-        (∑ u ∈ triples, coeff (single 0 (2 ^ u.1.1) + single 1 (2 ^ u.2.1.1) +
-            single 2 (2 ^ u.2.2.1))
-          ((X 0) ^ (2 ^ a) * (X 1) ^ (2 ^ b) * (X 2) ^ (2 ^ c) : MvPoly (Fin 3) F2)) =
+        (∑ u ∈ triples, ((X 0) ^ (2 ^ a) * (X 1) ^ (2 ^ b) * (X 2) ^ (2 ^ c) : MvPoly (Fin 3) F2).coeff (single 0 (2 ^ u.1.1) + single 1 (2 ^ u.2.1.1) +
+            single 2 (2 ^ u.2.2.1))) =
         if single a 1 + single b 1 + single c 1 =
             single r 1 + single s 1 + single t 1 then 1 else 0 := by
       intro a b c r s t ha hb hc hr hs ht m0 triples
@@ -2252,7 +2245,7 @@ private lemma cocycle_zero_of_biadd_three_coboundary (S : Finset (ℕ × ℕ))
       simp only [R, shift, map_sum, map_add, map_mul, rename_X, sq]
       exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by ring
     ext μ
-    rw [coeff_zero, coeff_add, hform, hformR]
+    change _ = (0 : F2); rw [coeff_add, hform, hformR]
     simp_rw [hmon, coeff_sum, coeff_add, coeff_C_mul, coeff_monomial, mul_ite, mul_one, mul_zero]
     by_cases hex : ∃ (r s t : ℕ), r < B ∧ s < B ∧ t < B ∧ μ = single r 1 + single s 1 + single t 1
     · obtain ⟨r, s, t, hr, hs, ht, rfl⟩ := hex
@@ -2283,21 +2276,17 @@ private lemma cocycle_zero_of_biadd_three_coboundary (S : Finset (ℕ × ℕ))
         have hpartA : (∑ u ∈ univ.filter (fun u : Fin B × Fin B × Fin B =>
             single u.1 1 + single u.2.1 1 + single u.2.2 1 =
               single ⟨r, hr⟩ 1 + single ⟨s, hs⟩ 1 + single ⟨t, ht⟩ 1),
-            ∑ p ∈ S, ∑ q ∈ S, coeff
-              (single 0 (2 ^ u.1.1) + single 1 (2 ^ u.2.1.1) + single 2 (2 ^ u.2.2.1))
-              ((X 0) ^ (2 ^ (p.1 + k) + 2 ^ (q.1 + k)) *
+            ∑ p ∈ S, ∑ q ∈ S, ((X 0) ^ (2 ^ (p.1 + k) + 2 ^ (q.1 + k)) *
                 (X 1) ^ (2 ^ (q.2 + k)) * (X 2) ^ (2 ^ (p.2 + k)) :
-                MvPoly (Fin 3) F2)) =
+                MvPoly (Fin 3) F2).coeff (single 0 (2 ^ u.1.1) + single 1 (2 ^ u.2.1.1) + single 2 (2 ^ u.2.2.1))) =
             ∑ p ∈ S, if single (p.1 + 1 + k) 1 + single (p.2 + k) 1 + single (p.2 + k) 1 =
               single r 1 + single s 1 + single t 1 then 1 else 0 := by
           rw [sum_comm]
           have hsw : ∀ p ∈ S, (∑ u ∈ ((univ : Finset (Fin B × Fin B × Fin B)).filter
                 fun u => single u.1 1 + single u.2.1 1 + single u.2.2 1 = single ⟨r, hr⟩ 1 +
-                  single ⟨s, hs⟩ 1 + single ⟨t, ht⟩ 1), ∑ q ∈ S, coeff
-                (single 0 (2 ^ u.1.1) + single 1 (2 ^ u.2.1.1) + single 2 (2 ^ u.2.2.1))
-                ((X 0) ^ (2 ^ (p.1 + k) + 2 ^ (q.1 + k)) *
+                  single ⟨s, hs⟩ 1 + single ⟨t, ht⟩ 1), ∑ q ∈ S, ((X 0) ^ (2 ^ (p.1 + k) + 2 ^ (q.1 + k)) *
                   (X 1) ^ (2 ^ (q.2 + k)) * (X 2) ^ (2 ^ (p.2 + k)) :
-                  MvPoly (Fin 3) F2)) =
+                  MvPoly (Fin 3) F2).coeff (single 0 (2 ^ u.1.1) + single 1 (2 ^ u.2.1.1) + single 2 (2 ^ u.2.2.1))) =
               ∑ q ∈ S, if p.1 = q.1 then
                 (if single (p.1 + 1 + k) 1 + single (q.2 + k) 1 + single (p.2 + k) 1 =
                   single r 1 + single s 1 + single t 1 then 1 else 0)
@@ -2343,21 +2332,17 @@ private lemma cocycle_zero_of_biadd_three_coboundary (S : Finset (ℕ × ℕ))
         have hpartB : (∑ u ∈ univ.filter (fun u : Fin B × Fin B × Fin B =>
             single u.1 1 + single u.2.1 1 + single u.2.2 1 =
               single ⟨r, hr⟩ 1 + single ⟨s, hs⟩ 1 + single ⟨t, ht⟩ 1),
-            ∑ p ∈ S, ∑ q ∈ S, coeff
-              (single 0 (2 ^ u.1.1) + single 1 (2 ^ u.2.1.1) + single 2 (2 ^ u.2.2.1))
-              ((X 0) ^ (2 ^ (p.1 + k)) * (X 1) ^ (2 ^ (q.1 + k)) *
+            ∑ p ∈ S, ∑ q ∈ S, ((X 0) ^ (2 ^ (p.1 + k)) * (X 1) ^ (2 ^ (q.1 + k)) *
                 (X 2) ^ (2 ^ (p.2 + k) + 2 ^ (q.2 + k)) :
-                MvPoly (Fin 3) F2)) =
+                MvPoly (Fin 3) F2).coeff (single 0 (2 ^ u.1.1) + single 1 (2 ^ u.2.1.1) + single 2 (2 ^ u.2.2.1))) =
             ∑ p ∈ S, if single (p.1 + k) 1 + single (p.1 + k) 1 + single (p.2 + 1 + k) 1 =
               single r 1 + single s 1 + single t 1 then 1 else 0 := by
           rw [sum_comm]
           have hsw : ∀ p ∈ S, (∑ u ∈ ((univ : Finset (Fin B × Fin B × Fin B)).filter
                 fun u => single u.1 1 + single u.2.1 1 + single u.2.2 1 = single ⟨r, hr⟩ 1 +
-                  single ⟨s, hs⟩ 1 + single ⟨t, ht⟩ 1), ∑ q ∈ S, coeff
-                (single 0 (2 ^ u.1.1) + single 1 (2 ^ u.2.1.1) + single 2 (2 ^ u.2.2.1))
-                ((X 0) ^ (2 ^ (p.1 + k)) * (X 1) ^ (2 ^ (q.1 + k)) *
+                  single ⟨s, hs⟩ 1 + single ⟨t, ht⟩ 1), ∑ q ∈ S, ((X 0) ^ (2 ^ (p.1 + k)) * (X 1) ^ (2 ^ (q.1 + k)) *
                   (X 2) ^ (2 ^ (p.2 + k) + 2 ^ (q.2 + k)) :
-                  MvPoly (Fin 3) F2)) =
+                  MvPoly (Fin 3) F2).coeff (single 0 (2 ^ u.1.1) + single 1 (2 ^ u.2.1.1) + single 2 (2 ^ u.2.2.1))) =
               ∑ q ∈ S, if p.2 = q.2 then
                 (if single (p.1 + k) 1 + single (q.1 + k) 1 + single (p.2 + 1 + k) 1 =
                   single r 1 + single s 1 + single t 1 then 1 else 0)
@@ -2423,7 +2408,7 @@ private lemma cocycle_zero_of_biadd_three_coboundary (S : Finset (ℕ × ℕ))
         exact ⟨p.1 + i, p.2 + i, j, h1, h2, h3, he.symm⟩
   have hPne : P ≠ 0 := by
     obtain ⟨p₀, hp₀⟩ := hSnon
-    intro h0; have hc := congr_arg (coeff (single p₀.1 1 + single p₀.2 1)) h0
+    intro h0; have hc := congr_arg (fun q_ => q_.coeff (single p₀.1 1 + single p₀.2 1)) h0
     simp only [P, X, monomial_mul, one_mul, coeff_sum, coeff_monomial, coeff_zero] at hc
     rw [sum_eq_single p₀] at hc
     · simp at hc
@@ -2557,7 +2542,7 @@ private lemma cocycle_zero_of_biadd_three_coboundary (S : Finset (ℕ × ℕ))
     exact ⟨r, Finset.mem_biUnion.mpr ⟨μ, hμ, hr⟩⟩
   set rmax := vars.max' hvars
   obtain ⟨μ₀, hμ₀, hrmax⟩ := Finset.mem_biUnion.mp (Finset.max'_mem vars hvars)
-  have hc0 := congr_arg (coeff (μ₀.mapDomain (· + imax))) hmin_eq
+  have hc0 := congr_arg (fun q_ => q_.coeff (μ₀.mapDomain (· + imax))) hmin_eq
   simp only [coeff_sum, coeff_C_mul, coeff_zero] at hc0; rw [sum_eq_single imax] at hc0
   · have himax := mem_filter.mp (Finset.max'_mem I hInon)
     have hci : c imax = 1 := (zmod2_eq_zero_or_one (c imax)).resolve_left himax.2
@@ -2568,18 +2553,18 @@ private lemma cocycle_zero_of_biadd_three_coboundary (S : Finset (ℕ × ℕ))
     by_cases hci : c i = 0
     · rw [hci, zero_mul]
     · have hilt : i < imax := lt_of_le_of_ne (Finset.le_max' I i (mem_filter.mpr ⟨hi, hci⟩)) hine
-      have hcz : coeff (μ₀.mapDomain (· + imax)) (shift i P) = 0 := by
+      have hcz : (shift i P).coeff (μ₀.mapDomain (· + imax)) = 0 := by
         conv_lhs => rw [P.as_sum]
         simp only [shift, map_sum, MvPolynomial.rename_monomial, coeff_sum, coeff_monomial]
         refine sum_eq_zero fun ν hν => ?_
         rw [if_neg]; intro he
         have hpos : 0 < (μ₀.mapDomain (· + imax)) (rmax + imax) := by
-          rw [Finsupp.mapDomain_apply (add_left_injective imax)]
+          rw [Finsupp.mapDomain_apply_of_injective (f := fun x => x + imax) (fun _ _ h => Nat.add_right_cancel h)]
           exact Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hrmax)
         rw [← he] at hpos
         by_cases hge : i ≤ rmax + imax
         · have heq : rmax + imax = (rmax + imax - i) + i := by omega
-          rw [heq, Finsupp.mapDomain_apply (add_left_injective i)] at hpos
+          rw [heq, Finsupp.mapDomain_apply_of_injective (f := fun x => x + i) (fun _ _ h => Nat.add_right_cancel h)] at hpos
           have hmem : rmax + imax - i ∈ vars :=
             Finset.mem_biUnion.mpr ⟨ν, hν, Finsupp.mem_support_iff.mpr hpos.ne'⟩
           have hle := Finset.le_max' vars _ hmem; omega
@@ -3010,7 +2995,7 @@ private lemma mvPoly_map_iota_linearIndependent {σ : Type} {N : ℕ}
   have hlin : ∑ i : Fin N, (e.repr (c i) α) • b i = 0 := by
     ext μ
     simp only [coeff_sum, coeff_smul, smul_eq_mul, coeff_zero]
-    have hc := congr_arg (fun p => e.repr (coeff μ p) α) h
+    have hc := congr_arg (fun p => e.repr (p.coeff μ) α) h
     simp only [coeff_sum, coeff_smul, coeff_map,
       smul_eq_mul, coeff_zero, map_zero, map_sum, Finsupp.coe_finsetSum,
       Finset.sum_apply, Finsupp.coe_zero, Pi.zero_apply] at hc
@@ -3073,7 +3058,7 @@ private lemma f2_common_fixed_vec {n N : ℕ} (hN : 0 < N) (ρ : Fin N → Fin N
       rw [hdiag, sub_self]
     ext μ
     simp only [coeff_sum, coeff_C_mul, coeff_zero]
-    have hc := congr_arg (fun p => e.repr (coeff μ p) α) hvpoly
+    have hc := congr_arg (fun p => e.repr (p.coeff μ) α) hvpoly
     simp only [coeff_sum, coeff_C_mul, coeff_map,
       coeff_zero, map_zero, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply,
       Finsupp.coe_zero, Pi.zero_apply] at hc
@@ -3355,7 +3340,7 @@ private lemma exists_unitriangular_embedding {n : ℕ}
   let split : MvPoly (Fin n ⊕ Fin n) F2 →ₐ[F2] MvPoly (Fin n) (MvPoly (Fin n) F2) :=
     aeval (elim (C ∘ X) X)
   let rCoeff (μ : Fin n →₀ ℕ) (f : MvPoly (Fin n) F2) : MvPoly (Fin n) F2 :=
-    coeff μ (split (comul f))
+    (split (comul f)).coeff μ
   have hsplit_ev : ∀ (f : MvPoly (Fin n) F2) (x y : Fin n → K2), eval₂ ι (mulK x y) f =
         ∑ μ ∈ (split (comul f)).support, eval₂ ι x (rCoeff μ f) * (∏ s : Fin n, y s ^ μ s) := by
     intro f x y; rw [← hcomul_ev]
@@ -3455,8 +3440,8 @@ private lemma exists_unitriangular_embedding {n : ℕ}
           simp only [RHS, map_sum, map_mul, map_prod, map_pow, hevx_CC, eval_C, hms]; rfl
         have ha : mulK (mulK x y) z = mulK x (mulK y z) := hassoc x y z; rw [hL, hR, ha]
       have hcoeff_evx : ∀ (Q : MvPoly (Fin n) (MvPoly (Fin n) (MvPoly (Fin n) F2))),
-          coeff (μ'.mapDomain inl + ν'.mapDomain inr) (evx Q) =
-            eval₂ ι x (coeff μ' (coeff ν' Q)) := by
+          (evx Q).coeff (μ'.mapDomain inl + ν'.mapDomain inr) =
+            eval₂ ι x ((Q.coeff ν').coeff μ') := by
         intro Q
         induction Q using MvPolynomial.induction_on' with
         | add a b ha hb => simp [map_add, eval₂_add, ha, hb]
@@ -3464,7 +3449,7 @@ private lemma exists_unitriangular_embedding {n : ℕ}
           simp only [evx, MvPolynomial.coe_eval₂Hom, coeff_monomial]; rw [eval₂_monomial]
           induction P using MvPolynomial.induction_on' with
           | add a b ha hb =>
-            rw [map_add, add_mul, coeff_add, ha, hb]
+            rw [RingHom.map_add, add_mul, coeff_add, ha, hb]
             split_ifs <;> simp [coeff_add, eval₂_add]
           | monomial μ'' r =>
             simp only [RingHom.coe_comp, Function.comp_apply, MvPolynomial.coe_eval₂Hom,
@@ -3506,7 +3491,7 @@ private lemma exists_unitriangular_embedding {n : ℕ}
                       rw [mapDomain, Finsupp.sum_apply]
                       exact sum_eq_zero fun _ _ => single_eq_of_ne (by simp)
                   simpa only [Finsupp.coe_add, Pi.add_apply, hz1, hz2, zero_add,
-                    Finsupp.mapDomain_apply Sum.inr_injective] using hc
+                    Finsupp.mapDomain_apply_of_injective Sum.inr_injective] using hc
                 · have hc := congr_arg (fun g : Fin n ⊕ Fin n →₀ ℕ => g (inl i)) he
                   have hz1 : ν''.mapDomain inr (inl i) = 0 := by
                       rw [mapDomain, Finsupp.sum_apply]
@@ -3515,7 +3500,7 @@ private lemma exists_unitriangular_embedding {n : ℕ}
                       rw [mapDomain, Finsupp.sum_apply]
                       exact sum_eq_zero fun _ _ => single_eq_of_ne (by simp)
                   simpa only [Finsupp.coe_add, Pi.add_apply, hz1, hz2, add_zero,
-                    Finsupp.mapDomain_apply Sum.inl_injective] using hc
+                    Finsupp.mapDomain_apply_of_injective Sum.inl_injective] using hc
               · rintro ⟨rfl, rfl⟩; rfl
             by_cases h : ν'' = ν' ∧ μ'' = μ'
             · rw [if_pos (heq_iff.mpr h), if_pos h.1, coeff_monomial, if_pos h.2]
@@ -3524,7 +3509,7 @@ private lemma exists_unitriangular_embedding {n : ℕ}
               · rw [if_pos h1, coeff_monomial, if_neg (fun h2 => h ⟨h1, h2⟩), eval₂_zero]
               · rw [if_neg h1, coeff_zero, eval₂_zero]
       have h1 := hcoeff_evx LHS; have h2 := hcoeff_evx RHS; rw [← h1, hev_eq, h2]
-    have hLcoeff : coeff μ (coeff ν LHS) = rCoeff μ (rCoeff ν f) := by
+    have hLcoeff : (LHS.coeff ν).coeff μ = rCoeff μ (rCoeff ν f) := by
       simp only [LHS, coeff_sum, coeff_monomial]
       by_cases hν : ν ∈ (split (comul f)).support
       · rw [sum_eq_single ν (fun _ _ h => by rw [if_neg h, coeff_zero])
@@ -3534,7 +3519,7 @@ private lemma exists_unitriangular_embedding {n : ℕ}
         have hz : rCoeff ν f = 0 := notMem_support_iff.mp hν; simp [rCoeff, comul, hz]
     rw [← hLcoeff, hLR]; simp only [RHS, liftC, coeff_sum, coeff_C_mul, coeff_map]
     refine Submodule.sum_mem _ fun τ _ => ?_
-    set c : F2 := coeff μ (coeff ν (∏ s : Fin n, split (m s) ^ τ s))
+    set c : F2 := ((∏ s : Fin n, split (m s) ^ τ s).coeff ν).coeff μ
     have heq : rCoeff τ f * C c = c • rCoeff τ f := by rw [mul_comm, MvPolynomial.smul_eq_C_mul]
     rw [heq]; exact Submodule.smul_mem _ c (Submodule.subset_span ⟨τ, rfl⟩)
   classical
@@ -4613,7 +4598,7 @@ private lemma exists_two_pow_eq_poly {n d : ℕ} (θ : Fin d → MvPoly (Fin n) 
               have hπtd : 0 < π.totalDegree := by
                 by_contra h0; have htd0 : π.totalDegree = 0 := by omega
                 rw [totalDegree_eq_zero_iff_eq_C.mp htd0] at hπirr
-                have hcne : coeff 0 π ≠ 0 := fun hz => hπirr.ne_zero (by simp [hz])
+                have hcne : π.coeff 0 ≠ 0 := fun hz => hπirr.ne_zero (by simp [hz])
                 exact hπirr.not_isUnit (IsUnit.map C (Ne.isUnit hcne))
               have hmul_td : (π * a₁).totalDegree = π.totalDegree + a₁.totalDegree := by
                 exact totalDegree_mul_zmod2 hπirr.ne_zero ha₁ne
@@ -6063,7 +6048,7 @@ private lemma infinite_zeroLocus_irreducible (P : MvPoly (Fin 2) K2) (hP : Irred
         rw [MvPolynomial.degreeOf_eq_sup]; exact le_sup (f := fun s : Fin 2 →₀ ℕ => s 1) hμ
       simp [sum_fintype, sum_univ_two, h0, h1]
     rw [totalDegree_eq_zero_iff_eq_C.mp htd] at hP
-    have hc : coeff 0 P ≠ 0 := fun hz => hP.ne_zero (by simp [hz])
+    have hc : P.coeff 0 ≠ 0 := fun hz => hP.ne_zero (by simp [hz])
     exact hP.not_isUnit (IsUnit.map C (Ne.isUnit hc))
   have axis_case : ∀ Q : MvPoly (Fin 2) K2, 0 < MvPolynomial.degreeOf 1 Q →
       {p : Fin 2 → K2 | eval p Q = 0}.Infinite := by
@@ -6080,11 +6065,11 @@ private lemma infinite_zeroLocus_irreducible (P : MvPoly (Fin 2) K2) (hP : Irred
           simp only [map_mul, Polynomial.map_mul, eval_mul, ha, aeval_X, eval_X]
           fin_cases i <;> simp
       exact hgen Q
-    have hF_coeff : ∀ (j k : ℕ), (F.coeff k).coeff j = coeff (single 0 j + single 1 k) Q := by
+    have hF_coeff : ∀ (j k : ℕ), (F.coeff k).coeff j = Q.coeff (single 0 j + single 1 k) := by
       intro j k
       have hmon : ∀ μ : Fin 2 →₀ ℕ, (aeval ![(Polynomial.C Polynomial.X : Polynomial (K2[X])),
-            Polynomial.X] (monomial μ (coeff μ Q))).coeff k =
-          if μ 1 = k then Polynomial.monomial (μ 0) (coeff μ Q) else 0 := fun μ => by
+            Polynomial.X] (monomial μ (Q.coeff μ))).coeff k =
+          if μ 1 = k then Polynomial.monomial (μ 0) (Q.coeff μ) else 0 := fun μ => by
         rw [aeval_monomial,
           Finsupp.prod_of_support_subset _ (Finset.subset_univ _) _ (fun _ _ => pow_zero _),
           prod_univ_two]
@@ -6092,14 +6077,14 @@ private lemma infinite_zeroLocus_irreducible (P : MvPoly (Fin 2) K2) (hP : Irred
             (0 : Fin 2)) = Polynomial.C Polynomial.X := rfl
         have h1 : (![(Polynomial.C Polynomial.X : Polynomial (K2[X])), Polynomial.X]
             (1 : Fin 2)) = Polynomial.X := rfl
-        have halg : (algebraMap K2 (Polynomial (K2[X]))) (coeff μ Q) =
-            Polynomial.C (Polynomial.C (coeff μ Q)) := rfl
+        have halg : (algebraMap K2 (Polynomial (K2[X]))) (Q.coeff μ) =
+            Polynomial.C (Polynomial.C (Q.coeff μ)) := rfl
         rw [h0, h1, ← map_pow, halg, ← mul_assoc, ← map_mul, Polynomial.coeff_C_mul, coeff_X_pow]
         by_cases h : μ 1 = k
         · rw [if_pos h, if_pos h.symm, mul_one, C_mul_X_pow_eq_monomial]
         · rw [if_neg h, if_neg (Ne.symm h), mul_zero]
       have hFsum : F = ∑ μ ∈ Q.support, aeval ![(Polynomial.C Polynomial.X : Polynomial (K2[X])),
-            Polynomial.X] (monomial μ (coeff μ Q)) := by
+            Polynomial.X] (monomial μ (Q.coeff μ)) := by
         change aeval _ Q = _
         conv_lhs => rw [Q.as_sum]
         exact map_sum _ _ _
@@ -6171,7 +6156,7 @@ private lemma infinite_zeroLocus_irreducible (P : MvPoly (Fin 2) K2) (hP : Irred
           using mem_support_iff.mp hμ
       have hν1 : ν 1 = μ 0 := by
         change (μ.mapDomain (Equiv.swap (0 : Fin 2) 1)) (Equiv.swap (0 : Fin 2) 1 0) = μ 0
-        exact Finsupp.mapDomain_apply (Equiv.swap (0 : Fin 2) 1).injective μ 0
+        exact Finsupp.mapDomain_apply_of_injective (Equiv.swap (0 : Fin 2) 1).injective μ 0
       exact lt_of_lt_of_le (hν1 ▸ hμpos) (le_sup (f := fun s : Fin 2 →₀ ℕ => s 1) hν)
     have hinf := axis_case Q hQd
     refine Set.Infinite.of_image (fun p : Fin 2 → K2 => ![p 1, p 0]) (hinf.mono ?_)
@@ -6970,7 +6955,7 @@ private lemma strictTower4_nonabelian_b2_false (T : StrictTower 4)
       simp only [eval₂_sum, eval₂_mul, eval₂_pow, eval₂_X, cons_val_zero, cons_val_one] at heq
       rw [heq, k2_add_self]
     set μ := single (0 : Fin 2) (2 ^ p₀.1) + single 1 (2 ^ p₀.2)
-    have hc := congr_arg (coeff μ) hdiff0
+    have hc := congr_arg (fun q_ => q_.coeff μ) hdiff0
     have hm1 : ∀ a d : ℕ, (X (0 : Fin 2) ^ a * X 1 ^ d : MvPoly (Fin 2) F2) =
         monomial (single 0 a + single 1 d) 1 :=
       fun _ _ => by simp [X_pow_eq_monomial, monomial_mul]
@@ -7277,7 +7262,7 @@ private lemma strictTower4_S_empty (T : StrictTower 4)
       have hFne : F ≠ 0 := by
         intro hz
         set μ := single (0 : Fin 2) (2 ^ p_na.1) + single 1 (2 ^ p_na.2)
-        have hc := congr_arg (coeff μ) hz
+        have hc := congr_arg (fun q_ => q_.coeff μ) hz
         have hmon : ∀ a d : ℕ, (X (0 : Fin 2) ^ a * X 1 ^ d : MvPoly (Fin 2) K2) =
             monomial (single 0 a + single 1 d) 1 := by
           intro a d; simp [X_pow_eq_monomial, monomial_mul]
